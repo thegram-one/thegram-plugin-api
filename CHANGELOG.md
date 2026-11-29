@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.3.0 — 2026-11-29
+
+- Skill: an uploaded file (hwp, docx, xlsx, pptx, pdf …) is found by its knowledge document, which `vault_query` now finds by file name. Asked to see or edit the file itself, open the `original.ref` that document names with `vault_doc` (when the server lists it) and save with `vault_doc_commit`; never open an original to answer a question. Connector configuration and permissions are unchanged.
+
 ## 5.2.0 — 2026-11-29
 
 - Skill: in project documents, read the document's open records before the work, close a goal or requirement (`completed`) or a risk (`mitigated`/`resolved`) with linked evidence when the work meets its condition, keep a decision `proposed` unless the person made or confirmed it, and report what stays open. Connector configuration and permissions are unchanged.

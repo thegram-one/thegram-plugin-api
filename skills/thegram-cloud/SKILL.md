@@ -14,6 +14,7 @@ Use the server instructions and the listed tool schemas, even if this skill is a
 | Look up a reference dataset (law, housing or other public data) | `vault_read` `@mounts` first to discover a shared read-only vault; query that scope |
 | Open a vault, section, record or its explicit relations | `vault_read` |
 | Revise an existing document | `vault_change` against the revision read |
+| See or edit an uploaded file itself (hwp, docx, xlsx, pptx, pdf …) | Find its `.gram` with `vault_query` (the file name finds it) or `vault_read`; when `vault_doc` is listed, open the `original.ref` it names, edit, and save with `vault_doc_commit`. Never open an original to answer a question: what a file says is in its `.gram` |
 
 Ordinary notes need no guide. When the server advertises them, `vault_read` `@guide/types` for ambiguous meanings, `@guide/body` for tables, diagrams and rich content, or `@guide/edit` for partial writes and recovery. Use the guide only for the question at hand. Without advertised guides, use the listed schemas; do not probe guide paths. A numeric target is a goal, an observation a metric; omit dates not in the source. Put visible values and units in comparison cells. Read back affected records and sections after a partial write. A saved diagram source is not proof of rendering.
 
