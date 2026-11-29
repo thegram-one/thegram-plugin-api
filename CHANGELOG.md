@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.2.0 — 2026-11-29
+
+- Skill: in project documents, read the document's open records before the work, close a goal or requirement (`completed`) or a risk (`mitigated`/`resolved`) with linked evidence when the work meets its condition, keep a decision `proposed` unless the person made or confirmed it, and report what stays open. Connector configuration and permissions are unchanged.
+
 ## 5.1.0 — 2026-11-18
 
 - Use server-advertised authoring guides when available, without requiring them for notes or on older four-tool servers. Connector configuration and permissions are unchanged.
