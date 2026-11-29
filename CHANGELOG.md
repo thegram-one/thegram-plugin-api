@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.4.0 — 2026-11-29
+
+- Skill: in project documents, record by default what the code cannot say (why, decisions, incidents, deployed state, unmerged work, constraints), and what a command on the code returns (file lists, counts, dependency graphs) only when the person asks; record a disagreement between a document and the code as evidence with its commit; keep one `## Handoff` section for the next session, replaced when the work ends; date every "current" fact with its commit. The skill stays under 4,000 characters. Connector configuration and permissions are unchanged.
+
 ## 5.3.0 — 2026-11-29
 
 - Skill: an uploaded file (hwp, docx, xlsx, pptx, pdf …) is found by its knowledge document, which `vault_query` now finds by file name. Asked to see or edit the file itself, open the `original.ref` that document names with `vault_doc` (when the server lists it) and save with `vault_doc_commit`; never open an original to answer a question. Connector configuration and permissions are unchanged.
