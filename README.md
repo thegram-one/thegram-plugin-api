@@ -14,7 +14,7 @@ Install one Thegram plugin per host. Two plugins that both register the `thegram
 
 ## 1. Issue a scoped key
 
-Sign in at https://vault.thegram.one/, open **Settings > Agents > API keys**, name the key for the agent or service, select only the vaults it needs and grant the minimum permissions. Prefer read access unless writes are required. Writing needs write access; Google Drive needs its own connection and grant. A key expires within 90 days and its secret is shown once. It cannot exceed your vault membership or your organization's policy, and a vault grant is not a sandbox for single documents.
+Sign in at https://vault.thegram.one/, open **Settings > Agents > API keys**, name the key for the agent or service, select only the vaults it needs and grant the minimum permissions. Prefer read access unless writes are required. Writing needs write access; editing an uploaded file itself needs it too (a key that cannot write is listed the file reads only); Google Drive needs its own connection and grant. A key expires within 90 days and its secret is shown once. It cannot exceed your vault membership or your organization's policy, and a vault grant is not a sandbox for single documents.
 
 Use a separate key for each agent or service. Never paste the key into a chat, a command argument, a repository, shell history or a URL.
 
@@ -97,6 +97,8 @@ License: [Apache-2.0](LICENSE). [NOTICE](NOTICE) reserves the Thegram name and l
 
 ## Knowledge and managed work
 
-Version 5.5.0 keeps the four MCP tools and existing connection settings. The optional skill routes requests to the connected server and, in project documents, closes the goals, requirements and risks its work resolves, with linked evidence. It also records what the code cannot say and keeps one handoff section for the next session. When its schemas advertise `@guide/types`, `@guide/body` or `@guide/edit`, read only the topic needed. Earlier four-tool servers work without these references. No additional access or sign-in is required for an existing connection.
+Version 5.6.0 keeps the four MCP tools and existing connection settings. The optional skill routes requests to the connected server and, in project documents, closes the goals, requirements and risks its work resolves, with linked evidence. It also records what the code cannot say and keeps one handoff section for the next session. When its schemas advertise `@guide/types`, `@guide/body` or `@guide/edit`, read only the topic needed. Earlier four-tool servers work without these references. No additional access or sign-in is required for an existing connection.
+
+An uploaded file (hwp, docx, xlsx, pptx, pdf …) is read and edited through the `vault_file_*` tools, which the server lists to API-key connections only: fourteen beside the four, about 20,000 characters. The skill's route is `vault_file_open_for_edit`, `vault_file_list_edits` to find the edit, `vault_file_apply_edit` to stage it and `vault_file_save_edits`. The OAuth plugins are listed the four tools and no file tool, so editing a file itself needs this plugin and a key with write access to the vault.
 
 Task/Event creation requires an advertised Inbox proposal capability and the person's registration. The current cloud tools expose neither, so the skill reports that limitation instead of using generic document writes or claiming a proposal was saved. This guidance does not implement the Inbox UI/API or change API-key permissions.
