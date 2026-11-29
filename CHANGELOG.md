@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.5.0 — 2026-11-29
+
+- Skill: the uploaded-file route names the document store's tools after the server split `vault_doc` into tools by what each changes: when the `vault_doc_*` tools are listed, read the file as saved with `vault_doc_read`; to edit, open it with `vault_doc_open`, stage steps with `vault_doc_edit` and save with `vault_doc_commit`; never open an original to answer a question. The skill is 3,890 characters, under the 4,000 limit. Connector configuration and permissions are unchanged.
+
 ## 5.4.0 — 2026-11-29
 
 - Skill: in project documents, record by default what the code cannot say (why, decisions, incidents, deployed state, unmerged work, constraints), and what a command on the code returns (file lists, counts, dependency graphs) only when the person asks; record a disagreement between a document and the code as evidence with its commit; keep one `## Handoff` section for the next session, replaced when the work ends; date every "current" fact with its commit. The skill stays under 4,000 characters. Connector configuration and permissions are unchanged.
