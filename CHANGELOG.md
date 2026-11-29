@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.6.0 — 2026-11-30
+
+- Skill: the uploaded-file route follows the server's file tools, which it now lists to API-key connections only: read with `vault_file_view`, `vault_file_find_text` or `vault_file_list_text`; to edit, `vault_file_open_for_edit`, `vault_file_list_edits` to find the edit, `vault_file_apply_edit` to stage it and `vault_file_save_edits`. The earlier `vault_doc_*` names no longer exist. The skill is 3,985 characters, under the 4,000 limit.
+- README: editing an uploaded file needs a key with write access to the vault; the OAuth plugins are listed no file tool. Connector configuration is unchanged.
+- Needs the thegram-vault release that lists the file tools by credential (thegram-vault #646). Older servers list `vault_file_*` tools to every client; the skill's route then still works but `vault_file_list_edits` and `vault_file_apply_edit` are absent.
+
 ## 5.5.0 — 2026-11-29
 
 - Skill: the uploaded-file route names the document store's tools after the server split `vault_doc` into tools by what each changes: when the `vault_doc_*` tools are listed, read the file as saved with `vault_doc_read`; to edit, open it with `vault_doc_open`, stage steps with `vault_doc_edit` and save with `vault_doc_commit`; never open an original to answer a question. The skill is 3,890 characters, under the 4,000 limit. Connector configuration and permissions are unchanged.
