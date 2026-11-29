@@ -2,7 +2,7 @@
 
 ## 5.4.0 — 2026-11-29
 
-- Skill: in project documents, record what the code cannot say (why, decisions, incidents, deployed state, unmerged work, constraints) and not what a command on it returns; record a disagreement between a document and the code as evidence with its commit; keep one `## Handoff` section for the next session, replaced when the work ends; date every "current" fact with its commit. The skill stays under 4,000 characters. Connector configuration and permissions are unchanged.
+- Skill: in project documents, record by default what the code cannot say (why, decisions, incidents, deployed state, unmerged work, constraints), and what a command on the code returns (file lists, counts, dependency graphs) only when the person asks; record a disagreement between a document and the code as evidence with its commit; keep one `## Handoff` section for the next session, replaced when the work ends; date every "current" fact with its commit. The skill stays under 4,000 characters. Connector configuration and permissions are unchanged.
 
 ## 5.3.0 — 2026-11-29
 
