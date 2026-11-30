@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.8.0 — 2026-11-30
+
+- Skill: copied from `thegram-vault` at the commit that makes the server refuse a link whose predicate is none of the ten (`related`, `supports`, `contradicts`, `depends`, `implements`, `replaces`, `derives`, `blocks`, `enables`, `part-of`). The closing rule now relates a risk's evidence with `supports` only (it named `mitigates`/`resolves`, which the server dropped without a word) and tells the agent to read the `notes` and `warnings` of every write. The skill is 3,985 characters, under the 4,000 limit. Connector configuration and permissions are unchanged.
+
 ## 5.7.0 — 2026-11-30
 
 - Skill: copied from the Thegram MCP server's own skill (`thegram-vault`), which is now its only source (`scripts/skill-copies.sh sync` there). Before the first document or records write it reads `@guide/types` once (the fourteen questions that pick the record type of each fact, `knowledge` last). The uploaded-file route is unchanged from 5.6.0. The skill is 3,971 characters, under the 4,000 limit. Connector configuration and permissions are unchanged.
