@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.7.0 — 2026-11-30
+
+- Skill: copied from the Thegram MCP server's own skill (`thegram-vault`), which is now its only source (`scripts/skill-copies.sh sync` there). Before the first document or records write it reads `@guide/types` once (the fourteen questions that pick the record type of each fact, `knowledge` last). The uploaded-file route is unchanged from 5.6.0. The skill is 3,971 characters, under the 4,000 limit. Connector configuration and permissions are unchanged.
+
 ## 5.6.0 — 2026-11-30
 
 - Skill: the uploaded-file route follows the server's file tools, which it now lists to API-key connections only: read with `vault_file_view`, `vault_file_find_text` or `vault_file_list_text`; to edit, `vault_file_open_for_edit`, `vault_file_list_edits` to find the edit, `vault_file_apply_edit` to stage it and `vault_file_save_edits`. The earlier `vault_doc_*` names no longer exist. The skill is 3,985 characters, under the 4,000 limit.
