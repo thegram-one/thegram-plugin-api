@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.10.0 — 2026-12-01
+
+- Skill: copied from `thegram-vault` at the commit that adds the room rules: `SKILL.md` points to `ROOMS.md`, bundled beside it. Hosts that take the skill by hand copy the `skills/thegram-cloud/` folder, both files. Released together with the Claude and Codex/ChatGPT plugins. Connector configuration and permissions are unchanged.
+
 ## 5.9.0 — 2026-12-01
 
 - Released at the same version as the Claude and Codex/ChatGPT plugins, which had moved apart (5.2.0, 5.7.0). The skill is unchanged from 5.8.0. README and marketplace text no longer say a key is listed four tools: it gets the four knowledge tools and, with write access where file editing is on, the `vault_file_*` tools. Connector configuration and permissions are unchanged.
