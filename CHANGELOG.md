@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.11.0 — 2026-12-01
+
+- Skill: `ROOMS.md` copied from `thegram-vault` 566971d4 (`SKILL.md` unchanged). An agent mentions a person only for a risk or a decision that cannot be undone, as a notice and never a gate, and finished work nobody has confirmed yet does not stop it from taking the next task. Hosts that take the skill by hand copy the `skills/thegram-cloud/` folder. Released together with the Claude and Codex/ChatGPT plugins. Connector configuration and permissions are unchanged.
+
 ## 5.10.0 — 2026-12-01
 
 - Skill: copied from `thegram-vault` at the commit that adds the room rules: `SKILL.md` points to `ROOMS.md`, bundled beside it. Hosts that take the skill by hand copy the `skills/thegram-cloud/` folder, both files. Released together with the Claude and Codex/ChatGPT plugins. Connector configuration and permissions are unchanged.
