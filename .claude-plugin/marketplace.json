@@ -8,8 +8,8 @@
 		{
 			"name": "thegram-api",
 			"source": "./",
-			"version": "5.8.0",
-			"description": "Connect Claude Code to https://vault.thegram.one/mcp with a scoped API key and the Thegram memory skill for its four tools. The key is asked for once and kept in the system credential store."
+			"version": "5.9.0",
+			"description": "Connect Claude Code to https://vault.thegram.one/mcp with a scoped API key and the Thegram memory skill for the tools the server lists to a key. The key is asked for once and kept in the system credential store."
 		}
 	]
 }
