@@ -54,7 +54,7 @@ OMP has no add command. In a session open its MCP settings (`/mcp`) and add an H
 
 ### Skill for Codex, OpenCode and OMP
 
-The plugin form installs the skill only on Claude Code. For the other hosts copy `skills/thegram-cloud/SKILL.md` from this repository into the host's skills directory. An MCP connection alone does not install the skill.
+The plugin form installs the skill only on Claude Code. For the other hosts copy the `skills/thegram-cloud/` folder (`SKILL.md` and `ROOMS.md`) from this repository into the host's skills directory. An MCP connection alone does not install the skill.
 
 ### Other MCP clients and backend services
 
@@ -97,9 +97,9 @@ License: [Apache-2.0](LICENSE). [NOTICE](NOTICE) reserves the Thegram name and l
 
 ## Knowledge and managed work
 
-Version 5.9.0 keeps the four knowledge tools (a key with write access also gets the `vault_file_*` tools where file editing is on) and the existing connection settings. The optional skill routes requests to the connected server and, in project documents, closes the goals, requirements and risks its work resolves, with linked evidence (a risk's evidence is linked with `supports`, the one link the server accepts for it). It also records what the code cannot say and keeps one handoff section for the next session. Before the first document or records write it reads `@guide/types` once, so each fact gets the record type its meaning needs, and it reads the `notes` and `warnings` of every write; `@guide/body` and `@guide/edit` are read for the question at hand. Earlier four-tool servers work without these references. No additional access or sign-in is required for an existing connection.
+Version 5.10.0 keeps the four knowledge tools (a key with write access also gets the `vault_file_*` tools where file editing is on) and the existing connection settings. The optional skill routes requests to the connected server and, in project documents, closes the goals, requirements and risks its work resolves, with linked evidence (a risk's evidence is linked with `supports`, the one link the server accepts for it). It also records what the code cannot say and keeps one handoff section for the next session. Before the first document or records write it reads `@guide/types` once, so each fact gets the record type its meaning needs, and it reads the `notes` and `warnings` of every write; `@guide/body` and `@guide/edit` are read for the question at hand. Earlier four-tool servers work without these references. The skill now names `ROOMS.md` beside it: how an agent takes part in a document room, asks a person through a comment mention and hands work over. No additional access or sign-in is required for an existing connection.
 
-The skill is written once, in the Thegram MCP server (`thegram-vault`, `rust/vaultd/crates/mcp/src/skills/thegram-cloud/SKILL.md`), which sends it to Claude. `scripts/skill-copies.sh sync` there copies it into this repository and into `thegram-plugin-codex` byte for byte, and its `check` (on every skill change and nightly) names a copy that drifted. Do not edit `skills/thegram-cloud/SKILL.md` here; change the server's skill and sync it.
+The skill is written once, in the Thegram MCP server (`thegram-vault`, `rust/vaultd/crates/mcp/src/skills/thegram-cloud/SKILL.md`), which sends it to Claude. `scripts/skill-copies.sh sync` there copies it into this repository and into `thegram-plugin-codex` byte for byte, and its `check` (on every skill change and nightly) names a copy that drifted. Do not edit `skills/thegram-cloud/` here; change the server's skill and sync it.
 
 An uploaded file (hwp, docx, xlsx, pptx, pdf …) is read and edited through the `vault_file_*` tools, which the server lists to API-key connections only: fourteen beside the four, about 20,000 characters. The skill's route is `vault_file_open_for_edit`, `vault_file_list_edits` to find the edit, `vault_file_apply_edit` to stage it and `vault_file_save_edits`. The OAuth plugins are listed the four tools and no file tool, so editing a file itself needs this plugin and a key with write access to the vault.
 
