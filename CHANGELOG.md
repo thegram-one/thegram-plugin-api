@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- README: a key can be allowed the services you connect for your AI tools (GitHub, Notion, Slack, Jira, Confluence, Linear, Asana) and is then listed one more read-only tool, `vault_connect`, for those services only. The skill and the connector configuration are unchanged; no new version, the server ships the tool.
+
 ## 5.11.0 — 2026-12-01
 
 - Skill: `ROOMS.md` copied from `thegram-vault` 566971d4 (`SKILL.md` unchanged). An agent mentions a person only for a risk or a decision that cannot be undone, as a notice and never a gate, and finished work nobody has confirmed yet does not stop it from taking the next task. Hosts that take the skill by hand copy the `skills/thegram-cloud/` folder. Released together with the Claude and Codex/ChatGPT plugins. Connector configuration and permissions are unchanged.
