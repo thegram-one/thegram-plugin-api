@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- README: a key can be allowed the services you connect for your AI tools (GitHub, Notion, Slack, Jira, Confluence, Linear, Asana) and is then listed one more read-only tool, `vault_connect`, for those services only. The skill and the connector configuration are unchanged; no new version, the server ships the tool.
+- README: the services you connect for your AI tools (GitHub, Notion, Slack, Jira, Confluence, Linear, Asana) are read by every API key you have, through one more read-only tool, `vault_connect`; no new key and no switch per key. The skill and the connector configuration are unchanged; no new version, the server ships the tool.
 
 ## 5.11.0 — 2026-12-01
 
