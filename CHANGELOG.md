@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 5.12.0 — 2026-12-04
 
-- README: the services you connect for your AI tools (GitHub, Notion, Slack, Jira, Confluence, Linear, Asana) are read by every API key you have, through one more read-only tool, `vault_connect`; no new key and no switch per key. The skill and the connector configuration are unchanged; no new version, the server ships the tool.
+- README: the services you connect once under Settings > Connect services (GitHub, Notion, Slack, Jira, Confluence, Linear, Asana) are read by every API key you have, through one more read-only tool, `vault_connect`; no new key and no switch per key. Thegram AI reads the same connection, so there is one connection for all of your AI (the README said it was separate). The skill is unchanged (`SKILL.md` 2e8d92c2…, `ROOMS.md` 509e2ba0…) and the server lists the tool; connector configuration and permissions are unchanged. Released together with the Claude and Codex/ChatGPT plugins, whose connection does not list `vault_connect`.
 
 ## 5.11.0 — 2026-12-01
 
