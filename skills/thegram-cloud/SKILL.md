@@ -1,6 +1,6 @@
 ---
 name: thegram-cloud
-description: Read, remember or author documents in Thegram. Use the connected MCP server's instructions and four public tools, with optional authoring references for ambiguous facts, rich documents and edits.
+description: Read, remember or author documents in Thegram, and work from its tasks. Use the connected MCP server's instructions and four public tools, with optional authoring references for ambiguous facts, rich documents and edits.
 ---
 
 # Thegram
@@ -18,8 +18,4 @@ Use the server instructions and the listed tool schemas, even if this skill is a
 
 A one-line note needs no guide. Before the first document or records write of a conversation, `vault_read` `@guide/types` once: it holds the fourteen questions that pick the type of each fact, `knowledge` last. `@guide/body` covers tables, diagrams and rich content and `@guide/edit` partial writes and recovery; read them for the question at hand. Without advertised guides, use the listed schemas; do not probe guide paths. A numeric target is a goal, an observation a metric; omit dates not in the source. Read the `notes` and `warnings` of every write, and read back affected records and sections after a partial write.
 
-For project engineering, keep one document per repository or project. Read only the relevant `## Spec: <feature>` and `## Plan: <feature>` sections. Keep the author's work history apart from the person's commitments. Record what the code cannot say (why, decisions, incidents, deployed state, unmerged work, constraints) by default, and what a command on it returns (file lists, counts) only when the person asks. When a document and the code disagree, record the difference as evidence with its commit. Keep one `## Handoff` section for the next session: the commit and date it describes, deployed state, work in flight, blockers, next step, what not to redo; replace it when the work ends. Date every "current" fact with its commit. A plain note needs none of this.
-
-Close what you open. Before the work, `vault_query` shape `state` on that document; the open tasks your work touches are part of the work. Only a task has a status, and a task you write is a proposal until a person approves it: write one only with a condition you can check; an observation is history. When the work meets a task's condition, finish it in the same pass: relate the evidence (command and result, PR or commit) with `supports`, then set the task `completed`. The server marks an agent's closure for confirmation; still close it. Before the final answer, query the state again and report what stays open and why.
-
-A document whose tasks several people or connections own is a room: read `skill://thegram-cloud/ROOMS.md` first.
+Work from Thegram tasks, or keep a project's document current: read `WORK.md` beside this file first (`skill://thegram-cloud/WORK.md`, or `skills/thegram-cloud/WORK.md` with `vault_skill`). It is one loop (pull, claim, do, close, report), and documents are edited in place, never appended to. Long sessions and handovers: `ROOMS.md` in the same folder.
