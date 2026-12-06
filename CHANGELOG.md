@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.13.0 — 2026-12-06
+
+- Skill: copied from `thegram-vault` c552b5b6 (`SKILL.md` 62ba1069…, `ROOMS.md` a91fc3ca…). A task is the ticket people and agents share: an agent asks a person by giving them a task and depending on it, the person is told in its thread and their answer reaches the agent; `where owner = me` lists the tasks given to the key; an agent's own steps are tasks `part-of` the task they serve. `SKILL.md` also carries the server's change that only a task has a status. Hosts that take the skill by hand copy the `skills/thegram-cloud/` folder. Released together with the Claude and Codex/ChatGPT plugins. Connector configuration and permissions are unchanged.
+
 ## 5.12.0 — 2026-12-04
 
 - README: the services you connect once under Settings > Connect services (GitHub, Notion, Slack, Jira, Confluence, Linear, Asana) are read by every API key you have, through one more read-only tool, `vault_connect`; no new key and no switch per key. Thegram AI reads the same connection, so there is one connection for all of your AI (the README said it was separate). The skill is unchanged (`SKILL.md` 2e8d92c2…, `ROOMS.md` 509e2ba0…) and the server lists the tool; connector configuration and permissions are unchanged. Released together with the Claude and Codex/ChatGPT plugins, whose connection does not list `vault_connect`.
