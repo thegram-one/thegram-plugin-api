@@ -12,7 +12,7 @@ Nothing actionable: say so and stop.
 `vault_change` edit: `owner` = your connection id from the roster (`me` works only in queries), `status` `active`, with the `base_revision` you read. Every write needs a random UUID `request_id`, never a counter or pattern (patterns repeat across sessions and are refused). `STALE_REVISION`: someone was first, pick another.
 
 ## 3. Do
-Work to the task's `criterion`, nothing wider. First search `vault_skill` with words of the task's title and follow a matching SKILL.md. Pass the matching skill's path (else this skill's SKILL.md) as `skill` on every `vault_add` and `vault_change` call, comments included; that counts a use.
+Work to the task's `criterion`, nothing wider. First search `vault_skill` with words of the task's title and follow a matching SKILL.md. Pass the matching skill's SKILL.md path as `skill` on every `vault_add` and `vault_change` call, comments included; with no match pass `skills/thegram-cloud/SKILL.md`, never WORK.md. That counts a use.
 Checkpoints only (plan settled, PR opened, test result, blocked): one comment line on the task. Long sessions and handovers: read `ROOMS.md` in this skill's folder with `vault_skill`.
 
 ## 4. Close
