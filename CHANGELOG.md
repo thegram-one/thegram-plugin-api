@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.14.1 — 2026-12-06
+
+- Skill: copied from `thegram-vault` b15ad944 (`WORK.md` f07cef00…; `SKILL.md` and `ROOMS.md` unchanged). `WORK.md` now says which path to pass as `skill`: the skill's `SKILL.md`, never `WORK.md`, which the server refused. The server instructions now command "Before task work or editing a project document, read WORK.md", so a host that reads skills only through `vault_skill` follows the loop without a rule of its own; with the earlier descriptive sentence a cold agent did the task but skipped evidence, Handoff and the report. Released together with the Claude, Codex/ChatGPT, API-key and Gemini plugins. Connector configuration and permissions are unchanged.
+
 ## 5.14.0 — 2026-12-06
 
 - Skill: copied from `thegram-vault` 55a6abed (`SKILL.md` d2776c1d…, `WORK.md` 62f10d6c…, `ROOMS.md` 51ca4a9b…). New `WORK.md` is one loop for agents, pull, claim, do, close, report: take a task only when a person approved it (`decided`), turn a person's comment into a task, close with linked evidence, report once by mentioning the person, and edit `## Architecture` and `## Handoff` in place instead of adding progress sections. Work finished three times in one shape becomes a skill draft and a task for the person to publish it, never a published skill. `ROOMS.md` now holds only listening, handover and stop; `SKILL.md` routes to both and drops its project-engineering and closing paragraphs. The loop text ran in 21 cold omp sessions against the live server before this release. 5.13.0 was merged without a tag; this release includes it. Released together with the Claude, Codex/ChatGPT, API-key and Gemini plugins. Connector configuration and permissions are unchanged.
