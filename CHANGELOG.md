@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.14.2 — 2026-12-07
+
+- Skill: copied from `thegram-vault` deb192b4 (`WORK.md` f243d578…, `SKILL.md` 73cc5067…; `ROOMS.md` unchanged). `WORK.md`: make a task only when someone must own and close it alone, fold steps and checklists into one task's description and criterion, and say an agent's own steps in its thread. `SKILL.md`: read `@guide/types` and `@guide/body` before the first write; a page states only what is true now (no change log, no old-against-new columns, no rollback history), draws what the reader needs as a card and keeps tables for comparison.
+- The server draws decisions, risks and other sentence kinds as cards, lists every record by type in the side panel instead of a record list under the page, and answers `W_LOG_IN_BODY` when a text reads as a log (thegram-vault PRs 786, 788, 790, 792). Released together with the Claude, Codex/ChatGPT and Gemini plugins.
+
 ## 5.14.1 — 2026-12-06
 
 - Skill: copied from `thegram-vault` b15ad944 (`WORK.md` f07cef00…; `SKILL.md` and `ROOMS.md` unchanged). `WORK.md` now says which path to pass as `skill`: the skill's `SKILL.md`, never `WORK.md`, which the server refused. The server instructions now command "Before task work or editing a project document, read WORK.md", so a host that reads skills only through `vault_skill` follows the loop without a rule of its own; with the earlier descriptive sentence a cold agent did the task but skipped evidence, Handoff and the report. Released together with the Claude, Codex/ChatGPT, API-key and Gemini plugins. Connector configuration and permissions are unchanged.
