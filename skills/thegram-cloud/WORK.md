@@ -20,7 +20,7 @@ Before the final answer no task of yours is `active`, and if you changed the pro
 - Criterion met: an `evidence` record (command and result, or PR/commit ref) linked `supports`, then `completed`. The server asks a person to confirm.
 - Only a person can decide, approve or give a credential: give them a task (`owner` their roster name, a `criterion` their answer meets) and set yours `waiting`. Never decide for them.
 - Otherwise stuck: `blocked`, and say on what.
-- `state` lists `repeated` work in the shape of what you finished and your search found no skill for it: once, write a draft SKILL.md (English, one file, under 4,000 characters) as a document in the project and give the person a task "Publish skill <name>" with the draft ref. Never publish a team skill; publish a personal one only when the person says so.
+- `state` lists `repeated` work in the shape of what you finished and your search found no skill for it: once, write a draft SKILL.md (English, one file, under 4,000 characters) as a document in the project and give the person a task "Publish skill <name>" with the draft ref. Only a person publishes a skill, in the app.
 Make a task only when someone must own and close it on its own: fold steps and checklists into one task's description and `criterion`, and say your own steps in its thread. A task you propose needs a `criterion`; the person's own words in `fields.asked` mean it needs no approval.
 
 ## 5. Report
