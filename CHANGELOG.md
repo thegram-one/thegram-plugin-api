@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.15.0 — 2026-12-07
+
+- Removed from the tool list of an API key: the fourteen `vault_file_*` tools, `vault_connect` and `vault_skill_write`. A key is listed `vault_query`, `vault_read`, `vault_add`, `vault_change` and `vault_skill`, the tools an OAuth connection is listed too (thegram-vault PR 804). A client that still calls a removed tool is answered `Unknown tool` until it reconnects and reads the tool list again. The per-key choice of connected services no longer exists; Thegram AI keeps reading the services you connect under Settings > Connect services.
+- An uploaded file is answered from its content by its name; the reply no longer names the `.gram` document, its path, revision or hash. Skill copied from `thegram-vault` b886c353 (`SKILL.md` 0c56927c…, `WORK.md` e69d1fd5…; `ROOMS.md` unchanged). README: the connected-services and uploaded-file editing text is removed. Released together with the Claude, Codex/ChatGPT and Gemini plugins.
+
 ## 5.14.2 — 2026-12-07
 
 - Skill: copied from `thegram-vault` deb192b4 (`WORK.md` f243d578…, `SKILL.md` 73cc5067…; `ROOMS.md` unchanged). `WORK.md`: make a task only when someone must own and close it alone, fold steps and checklists into one task's description and criterion, and say an agent's own steps in its thread. `SKILL.md`: read `@guide/types` and `@guide/body` before the first write; a page states only what is true now (no change log, no old-against-new columns, no rollback history), draws what the reader needs as a card and keeps tables for comparison.
