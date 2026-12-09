@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.16.0 — 2026-12-10
+
+- Asked to register the person's own to-do or appointment, an agent files it with `vault_add {op:"note", type:"task"|"event"}`: a task the person owns (nobody is told, no approval, no criterion) or an event at its time, shown in their Thegram home and schedule. Before, such a request became a plain note or was refused. A write's answer names who was told of a task given to them (`told`) and a note's answer the vault that took it (`vault`), a name nobody has comes back with the room's names as `candidates`, and an empty vault reads as an empty folder instead of `AGENT_SCOPE_DENIED` (thegram-vault PRs 822, 823, 824).
+- Skill copied from `thegram-vault` 3bff53f4 (`SKILL.md` 1dd873c8…, `WORK.md` f8246630…; `ROOMS.md` unchanged): the Inbox capability sentence is gone, a claim is `status` `active`, a completed task waits on nobody's confirmation. README: the Task/Event paragraph says what the agent now does. Released together with the Claude, Codex/ChatGPT and Gemini plugins. Key permissions are unchanged.
+
 ## 5.15.0 — 2026-12-07
 
 - Removed from the tool list of an API key: the fourteen `vault_file_*` tools, `vault_connect` and `vault_skill_write`. A key is listed `vault_query`, `vault_read`, `vault_add`, `vault_change` and `vault_skill`, the tools an OAuth connection is listed too (thegram-vault PR 804). A client that still calls a removed tool is answered `Unknown tool` until it reconnects and reads the tool list again. The per-key choice of connected services no longer exists; Thegram AI keeps reading the services you connect under Settings > Connect services.
