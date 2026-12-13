@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Skill: copied from `thegram-vault` (`SKILL.md` 1771ed07…, `WORK.md` 0648bef5…). `ROOMS.md` is gone: the server no longer has a document room, so `vault_query` shapes `room` and `roster` and `@guide/room` do not exist. What is written to the agent is read with `vault_query {shape: "comments", addressed: true}`: the threads that name its connection or account, answer a thread it opened or sit on a task it holds, a request (`level` L1) only when a person who may change the document wrote it. A whole-document `vault_read` also carries the open threads as `comments`. A person may name a connection the document knows in a comment; an agent names people only. Handing work over and publishing a repeated skill are lines of `WORK.md`. Key permissions are unchanged.
+
 ## 5.16.0 — 2026-12-10
 
 - Asked to register the person's own to-do or appointment, an agent files it with `vault_add {op:"note", type:"task"|"event"}`: a task the person owns (nobody is told, no approval, no criterion) or an event at its time, shown in their Thegram home and schedule. Before, such a request became a plain note or was refused. A write's answer names who was told of a task given to them (`told`) and a note's answer the vault that took it (`vault`), a name nobody has comes back with the room's names as `candidates`, and an empty vault reads as an empty folder instead of `AGENT_SCOPE_DENIED` (thegram-vault PRs 822, 823, 824).
