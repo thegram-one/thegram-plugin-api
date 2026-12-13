@@ -52,9 +52,9 @@ opencode mcp add thegram --url https://vault.thegram.one/mcp --header 'Authoriza
 
 OMP has no add command. In a session open its MCP settings (`/mcp`) and add an HTTP server named `thegram` with URL `https://vault.thegram.one/mcp` and the header `Authorization: Bearer ${THEGRAM_API_KEY}`.
 
-### Skill for Codex, OpenCode and OMP
+### Skill
 
-The plugin form installs the skill only on Claude Code. For the other hosts copy the `skills/thegram-cloud/` folder (`SKILL.md`, `WORK.md` and `ROOMS.md`) from this repository into the host's skills directory. An MCP connection alone does not install the skill, but the server also serves it to every connection through `vault_skill` (`skills/thegram-cloud/SKILL.md`).
+Codex, OpenCode and OMP need no skill file. The server sends the skill to every connection: its instructions send the agent to `vault_skill` for the task loop (`skills/thegram-cloud/WORK.md`) and the other skill files they name. Do not copy `skills/thegram-cloud/` into the host's skills directory, because a copy goes stale when the server's skill changes; if you copied it earlier, delete it. On Claude Code the plugin carries its own copy (`SKILL.md`, `WORK.md` and `ROOMS.md`), which the server's `skill-copies.sh` keeps identical to the server's.
 
 ### Other MCP clients and backend services
 
