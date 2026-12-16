@@ -10,9 +10,10 @@ Thegram has two ways in. Choose by what you are.
 
 | You are | Route |
 | --- | --- |
-| Claude (claude.ai, Claude Desktop, Claude Code) | Official plugin, sign in with the person's Thegram account: https://github.com/thegram-one/thegram-plugin |
+| Claude (claude.ai, Claude Desktop) | Official plugin, sign in with the person's Thegram account: https://github.com/thegram-one/thegram-plugin |
+| Claude Code with a browser | Official plugin, sign in. In a session run `/plugin install thegram-cloud --marketplace thegram-one/thegram-plugin`, then `/mcp`, select `thegram` and choose **Authenticate** (OAuth; no API key). Details: https://github.com/thegram-one/thegram-plugin |
 | ChatGPT or a dot | Official plugin, sign in: https://thegram.one/install/chatgpt.md |
-| Codex | Official plugin, sign in: https://github.com/thegram-one/thegram-plugin-codex |
+| Codex with a browser | Official plugin, sign in: `codex plugin marketplace add thegram-one/thegram-plugin-codex`, `codex plugin add thegram-cloud@thegram-cloud`, then `codex mcp login thegram` (OAuth; no API key). Details: https://github.com/thegram-one/thegram-plugin-codex |
 | Anything else: OpenCode, OMP, Cursor, Gemini, Grok, Muse or any other coding agent, assistant or service. Also Claude Code or Codex on a machine with no browser. | **Continue here: scoped API key.** |
 
 On the official-plugin route stop and follow that README. Do not add this route beside it: two registrations of the `thegram` server give you two copies of the same tools.
