@@ -2,7 +2,7 @@
 
 You are an AI agent and a person asked you to connect to Thegram, their AI knowledge base. This file is the whole procedure. Run the checks and commands yourself. Ask the person only for what only they can do: sign in, create an API key, keep it in their environment and approve host prompts.
 
-The same steps are in Thegram under **Settings → AI connections** and at https://thegram.one/install/.
+The same steps are in Thegram under **Settings → Connect AI** and at https://thegram.one/install/.
 
 ## 0. Pick the route
 
@@ -23,7 +23,7 @@ This route has no OAuth client ID, client secret, redirect URL or app registrati
 
 The person has only sent you this link, so they have no key for you yet: ask for it now, before you change anything. Only the person can do this. Do not read credentials from unrelated agent installations, browser profiles or other apps.
 
-Ask them to open https://vault.thegram.one/, sign in, go to **Settings → AI connections** and create an API key for you:
+Ask them to open https://vault.thegram.one/, sign in, go to **Settings → Connect AI** and create an API key for you:
 
 - Name it for you (for example `OpenCode on my laptop`). One key per agent or service.
 - Give it only the vaults you need and the least permission. Read access unless you must write.
@@ -119,7 +119,7 @@ Installation does not change a running session: start a new one. Then call `vaul
 
 If it fails, stop. Do not fall back to a local app or to a different vault, and do not create test records in the person's real memory to prove the connection.
 
-- HTTP 401: the key is missing, malformed, expired or revoked. The person makes a new one in **Settings → AI connections**.
+- HTTP 401: the key is missing, malformed, expired or revoked. The person makes a new one in **Settings → Connect AI**.
 - `AGENT_SCOPE_DENIED`: the key was not granted that vault. Name the vault and let the person change the grant; do not retry unchanged.
 
 Tell the person which vaults and access level are connected and that revoking the key in Thegram stops future use. A good first question is: “What does Thegram know about this project?”

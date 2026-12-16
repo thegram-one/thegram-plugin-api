@@ -31,7 +31,7 @@
     "api_key": {
       "type": "string",
       "title": "Thegram API key",
-      "description": "A scoped key from Settings > Agents > API keys at https://vault.thegram.one/. Claude Code keeps it in your system credential store.",
+      "description": "A scoped key from Settings > Connect AI at https://vault.thegram.one/. Claude Code keeps it in your system credential store.",
       "required": true,
       "sensitive": true
     }

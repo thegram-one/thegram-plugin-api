@@ -24,7 +24,7 @@ It covers every host that takes a header, not only the four named here (Grok, Mu
 
 ## 1. Issue a scoped key
 
-Sign in at https://vault.thegram.one/, open **Settings > Agents > API keys**, name the key for the agent or service, select only the vaults it needs and grant the minimum permissions. Prefer read access unless writes are required. Writing needs write access; Google Drive needs its own connection and grant. A key expires within 90 days and its secret is shown once. It cannot exceed your vault membership or your organization's policy, and a vault grant is not a sandbox for single documents.
+Sign in at https://vault.thegram.one/, open **Settings > Connect AI**, name the key for the agent or service, select only the vaults it needs and grant the minimum permissions. Prefer read access unless writes are required. Writing needs write access; Google Drive needs its own connection and grant. A key expires within 90 days and its secret is shown once. It cannot exceed your vault membership or your organization's policy, and a vault grant is not a sandbox for single documents.
 
 Use a separate key for each agent or service. Never paste the key into a chat, a command argument, a repository, shell history or a URL.
 
@@ -90,7 +90,7 @@ The agent should call `vault_read` with `refs` `["@mounts"]` and list the vaults
 
 ## 4. Revoke and rotate
 
-Revoking the key in **Settings > Agents** stops server access; removing only the host's connection does not revoke it. To rotate, issue a new scoped key, update the host, verify read-only access, then revoke the old key. Never share a key to resolve another person's error.
+Revoking the key in **Settings > Connect AI** stops server access; removing only the host's connection does not revoke it. To rotate, issue a new scoped key, update the host, verify read-only access, then revoke the old key. Never share a key to resolve another person's error.
 
 ## Data and permissions
 
