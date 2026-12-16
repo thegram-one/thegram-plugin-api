@@ -12,6 +12,16 @@ Use it when the host cannot complete a browser sign-in: Claude Code on a server,
 
 Install one Thegram plugin per host. Two plugins that both register the `thegram` server give the agent two sets of the same tools.
 
+## Let an agent install it
+
+Give your agent this one line. [INSTALL.md](INSTALL.md) is written for the agent: it picks the route for its host, asks you only to create the key, and keeps the key out of the conversation.
+
+```text
+Install Thegram by following https://raw.githubusercontent.com/thegram-one/thegram-plugin-api/main/INSTALL.md
+```
+
+It covers every host that takes a header, not only the four named here (Grok, Muse, Gemini, Cursor and other agents too). It needs no OAuth client ID.
+
 ## 1. Issue a scoped key
 
 Sign in at https://vault.thegram.one/, open **Settings > Agents > API keys**, name the key for the agent or service, select only the vaults it needs and grant the minimum permissions. Prefer read access unless writes are required. Writing needs write access; Google Drive needs its own connection and grant. A key expires within 90 days and its secret is shown once. It cannot exceed your vault membership or your organization's policy, and a vault grant is not a sandbox for single documents.
