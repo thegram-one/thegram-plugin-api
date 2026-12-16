@@ -12,7 +12,7 @@ Thegram has two ways in. Choose by what you are.
 | --- | --- |
 | Claude (claude.ai, Claude Desktop) | Official plugin, sign in with the person's Thegram account: https://github.com/thegram-one/thegram-plugin |
 | Claude Code with a browser | Official plugin, sign in. In a session run `/plugin install thegram-cloud --marketplace thegram-one/thegram-plugin`, then `/mcp`, select `thegram` and choose **Authenticate** (OAuth; no API key). Details: https://github.com/thegram-one/thegram-plugin |
-| ChatGPT or a dot | Official plugin, sign in: https://thegram.one/install/chatgpt.md |
+| ChatGPT | Official plugin, sign in: https://thegram.one/install/chatgpt.md |
 | Codex with a browser | Official plugin, sign in: `codex plugin marketplace add thegram-one/thegram-plugin-codex`, `codex plugin add thegram-cloud@thegram-cloud`, then `codex mcp login thegram` (OAuth; no API key). Details: https://github.com/thegram-one/thegram-plugin-codex |
 | Anything else: OpenCode, OMP, Cursor, Gemini, Grok, Muse or any other coding agent, assistant or service. Also Claude Code or Codex on a machine with no browser. | **Continue here: scoped API key.** |
 
@@ -75,7 +75,21 @@ opencode mcp add thegram --url https://vault.thegram.one/mcp --header 'Authoriza
 
 ### OMP
 
-OMP has no add command. In a session open its MCP settings (`/mcp`) and add an HTTP server named `thegram`: URL `https://vault.thegram.one/mcp`, header `Authorization: Bearer ${THEGRAM_API_KEY}`.
+OMP has no add command; it reads servers from `~/.omp/agent/mcp.json` (or the project's `.omp/mcp.json`). A header value that starts with `!` is run as a shell command, so this reads the key from the environment and keeps it out of the file:
+
+```json
+{
+  "mcpServers": {
+    "thegram": {
+      "type": "http",
+      "url": "https://vault.thegram.one/mcp",
+      "headers": { "Authorization": "!printf 'Bearer %s' \"$THEGRAM_API_KEY\"" }
+    }
+  }
+}
+```
+
+Merge it into the existing file; do not replace the other servers.
 
 ### Cursor
 
