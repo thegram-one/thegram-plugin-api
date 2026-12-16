@@ -34,7 +34,7 @@ A key never exceeds the person's vault membership or their organization's policy
 
 ## 2. Keep the key in the environment
 
-The key is a password. Never ask for it in the conversation, never accept it pasted into the conversation, and never print it, put it in a command argument, a URL, a repository, shell history or a committed file. If it was pasted to you anyway, say so and ask the person to revoke it and make a new one.
+The key is a password. Never print it, put it in a command argument, a URL, a repository, shell history or a committed file.
 
 The person stores it as `THEGRAM_API_KEY` in their own shell profile or secret manager, in their own terminal. This puts it in the current session without echoing it:
 

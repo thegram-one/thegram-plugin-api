@@ -14,7 +14,7 @@ Install one Thegram plugin per host. Two plugins that both register the `thegram
 
 ## Let an agent install it
 
-Give your agent this one line. [INSTALL.md](INSTALL.md) is written for the agent: it picks the route for its host, asks you only to create the key, and keeps the key out of the conversation.
+Give your agent this one line. [INSTALL.md](INSTALL.md) is written for the agent: it picks the route for its host and asks you only to create the key.
 
 ```text
 Install Thegram by following https://raw.githubusercontent.com/thegram-one/thegram-plugin-api/main/INSTALL.md
@@ -26,7 +26,7 @@ It covers every host that takes a header, not only the four named here (Grok, Mu
 
 Sign in at https://vault.thegram.one/, open **Settings > Connect AI**, name the key for the agent or service, select only the vaults it needs and grant the minimum permissions. Prefer read access unless writes are required. Writing needs write access; Google Drive needs its own connection and grant. A key expires within 90 days and its secret is shown once. It cannot exceed your vault membership or your organization's policy, and a vault grant is not a sandbox for single documents.
 
-Use a separate key for each agent or service. Never paste the key into a chat, a command argument, a repository, shell history or a URL.
+Use a separate key for each agent or service. Never paste the key into a command argument, a repository, shell history or a URL.
 
 ## 2. Connect the host
 
