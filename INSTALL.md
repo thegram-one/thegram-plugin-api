@@ -76,9 +76,9 @@ opencode mcp add thegram --url https://vault.thegram.one/mcp --header 'Authoriza
 
 OMP has no add command. In a session open its MCP settings (`/mcp`) and add an HTTP server named `thegram`: URL `https://vault.thegram.one/mcp`, header `Authorization: Bearer ${THEGRAM_API_KEY}`.
 
-### Cursor and other hosts that read an `mcp.json`
+### Cursor
 
-Add this server to the host's `mcp.json` (Cursor and Grok Build read `~/.cursor/mcp.json` or the project's `.cursor/mcp.json`). `${env:THEGRAM_API_KEY}` is that file's own syntax for an environment variable, so the key stays out of the file:
+Add this server to `~/.cursor/mcp.json` (or the project's `.cursor/mcp.json`). `${env:THEGRAM_API_KEY}` is that file's own syntax for an environment variable, so the key stays out of the file:
 
 ```json
 {
