@@ -1,8 +1,8 @@
-# Thegram for API-key agents
+# thegram for API-key agents
 
-Thegram is the AI knowledge base for enterprise AX: it turns scattered documents and decisions into linked goals, decisions, requirements, evidence and sources that people, Thegram AI and coding agents read as one record, with every change kept as history. This plugin connects coding agents and backend services to Thegram with a scoped API key instead of OAuth, and gives them the same memory skill: find an earlier decision, list a project's open risks, count records exactly, or remember what you tell it to keep.
+thegram is the AI knowledge base for enterprise AX: it turns scattered documents and decisions into linked goals, decisions, requirements, evidence and sources that people, thegram AI and coding agents read as one record, with every change kept as history. This plugin connects coding agents and backend services to thegram with a scoped API key instead of OAuth, and gives them the same memory skill: find an earlier decision, list a project's open risks, count records exactly, or remember what you tell it to keep.
 
-Use it when the host cannot complete a browser sign-in: Claude Code on a server, Codex, OpenCode, OMP, or a service that speaks MCP over HTTP. If you can sign in with your Thegram account, use the OAuth plugin for your host instead.
+Use it when the host cannot complete a browser sign-in: Claude Code on a server, Codex, OpenCode, OMP, or a service that speaks MCP over HTTP. If you can sign in with your thegram account, use the OAuth plugin for your host instead.
 
 | Host | Plugin | Sign-in |
 | --- | --- | --- |
@@ -10,14 +10,14 @@ Use it when the host cannot complete a browser sign-in: Claude Code on a server,
 | Codex and ChatGPT | https://github.com/thegram-one/thegram-plugin-codex | OAuth |
 | Claude Code, Codex, OpenCode, OMP and services with a scoped API key (this repository) | https://github.com/thegram-one/thegram-plugin-api | API key |
 
-Install one Thegram plugin per host. Two plugins that both register the `thegram` server give the agent two sets of the same tools.
+Install one thegram plugin per host. Two plugins that both register the `thegram` server give the agent two sets of the same tools.
 
 ## Let an agent install it
 
 Give your agent this one line. [INSTALL.md](INSTALL.md) is written for the agent: it picks the route for its host and asks you only to create the key.
 
 ```text
-Install Thegram by following https://raw.githubusercontent.com/thegram-one/thegram-plugin-api/main/INSTALL.md
+Install thegram by following https://raw.githubusercontent.com/thegram-one/thegram-plugin-api/main/INSTALL.md
 ```
 
 It covers every host that takes a header, not only the four named here (Grok, Muse, Gemini, Cursor and other agents too). It needs no OAuth client ID.
@@ -83,7 +83,7 @@ If the client has a Bearer-token field, enter just the key without a second `Bea
 Start a new agent session; installation does not change a running one. Ask:
 
 ```text
-Which Thegram vaults can you read? Read only: do not create or change any records.
+Which thegram vaults can you read? Read only: do not create or change any records.
 ```
 
 The agent should call `vault_read` with `refs` `["@mounts"]` and list the vaults the key reaches (its own vaults and any read-only shared vaults). If it fails, stop: do not fall back to a local app or to a different vault. HTTP 401 means the key is missing, malformed, expired or revoked; `AGENT_SCOPE_DENIED` means the key was not granted that vault. Do not create test records in real memory to prove the connection.
@@ -103,14 +103,14 @@ Retrieval and drafts stay read-only. Writes stay within the approved purpose and
 - Docs: https://docs.thegram.one
 - Support: https://github.com/thegram-one/thegram-plugin-api/issues
 
-License: [Apache-2.0](LICENSE). [NOTICE](NOTICE) reserves the Thegram name and logo; the Thegram service and apps are provided under their own [terms](https://vault.thegram.one/legal/terms).
+License: [Apache-2.0](LICENSE). [NOTICE](NOTICE) reserves the thegram name and logo; the thegram service and apps are provided under their own [terms](https://vault.thegram.one/legal/terms).
 
 ## Knowledge and managed work
 
 Version 5.17.0 lists a key six tools: the four knowledge tools (`vault_query`, `vault_read`, `vault_add`, `vault_change`), `vault_curate` and `vault_skill`; `vault_curate` settles what a write may have made doubtful and, in a vault where curation is off, answers `done` with reason `off` and changes nothing; the existing connection settings are unchanged. The optional skill routes requests to the connected server and points to `WORK.md`, the loop an agent follows for tasks and project documents: pull the tasks a person approved (or turn what they ask, in conversation or in a comment written to it, into one), claim by setting `status` `active`, do, close with linked evidence, and report once to that person's inbox; `## Architecture` and `## Handoff` are edited in place, never appended to. Only a task has a status. Before the first document or records write it reads `@guide/types` once, so each fact gets the record type its meaning needs, and it reads the `notes` and `warnings` of every write; `@guide/body` and `@guide/edit` are read for the question at hand. Earlier four-tool servers work without these references. No additional access or sign-in is required for an existing connection.
 
-The skill is written once, in the Thegram MCP server (`thegram-vault`, `rust/vaultd/crates/mcp/src/skills/thegram-cloud/SKILL.md`), which sends it to Claude. `scripts/skill-copies.sh sync` there copies it into this repository and into `thegram-plugin-codex` byte for byte, and its `check` (on every skill change and nightly) names a copy that drifted. Do not edit `skills/thegram-cloud/` here; change the server's skill and sync it.
+The skill is written once, in the thegram MCP server (`thegram-vault`, `rust/vaultd/crates/mcp/src/skills/thegram-cloud/SKILL.md`), which sends it to Claude. `scripts/skill-copies.sh sync` there copies it into this repository and into `thegram-plugin-codex` byte for byte, and its `check` (on every skill change and nightly) names a copy that drifted. Do not edit `skills/thegram-cloud/` here; change the server's skill and sync it.
 
-An uploaded file (hwp, docx, xlsx, pptx, pdf …) needs no tool of its own: ask about it by its name and the agent reads its content with `vault_query` and `vault_read` and answers from it. Since 5.15.0 the server no longer lists the fourteen `vault_file_*` tools, `vault_connect` or `vault_skill_write` to a key; a client that still calls one is answered `Unknown tool` until it reconnects and reads the tool list again. A file itself is edited in the Thegram app.
+An uploaded file (hwp, docx, xlsx, pptx, pdf …) needs no tool of its own: ask about it by its name and the agent reads its content with `vault_query` and `vault_read` and answers from it. Since 5.15.0 the server no longer lists the fourteen `vault_file_*` tools, `vault_connect` or `vault_skill_write` to a key; a client that still calls one is answered `Unknown tool` until it reconnects and reads the tool list again. A file itself is edited in the thegram app.
 
-Asked to register the person's own to-do or appointment, the agent files it with `vault_add {op:"note", type:"task"|"event"}`: a task the person owns (nobody is told, it waits for no approval and needs no criterion) or an event at its time, which their Thegram home and schedule show. A task written with a person's name as its owner asks that person, who is told in its thread; the answer's `told` names who was. The cloud tools expose no Inbox proposal operation, and none of this changes API-key permissions.
+Asked to register the person's own to-do or appointment, the agent files it with `vault_add {op:"note", type:"task"|"event"}`: a task the person owns (nobody is told, it waits for no approval and needs no criterion) or an event at its time, which their thegram home and schedule show. A task written with a person's name as its owner asks that person, who is told in its thread; the answer's `told` names who was. The cloud tools expose no Inbox proposal operation, and none of this changes API-key permissions.

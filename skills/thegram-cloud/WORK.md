@@ -1,4 +1,4 @@
-# Work from Thegram
+# Work from thegram
 
 One loop: pull, claim, do, close, report. A task is the only unit of work; the rest is records.
 
