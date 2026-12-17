@@ -1,16 +1,16 @@
-# Install Thegram (instructions for AI agents)
+# Install thegram (instructions for AI agents)
 
-You are an AI agent and a person asked you to connect to Thegram, their AI knowledge base. This file is the whole procedure. Run the checks and commands yourself. Ask the person only for what only they can do: sign in, create an API key, keep it in their environment and approve host prompts.
+You are an AI agent and a person asked you to connect to thegram, their AI knowledge base. This file is the whole procedure. Run the checks and commands yourself. Ask the person only for what only they can do: sign in, create an API key, keep it in their environment and approve host prompts.
 
-The same steps are in Thegram under **Settings → Connect AI** and at https://thegram.one/install/.
+The same steps are in thegram under **Settings → Connect AI** and at https://thegram.one/install/.
 
 ## 0. Pick the route
 
-Thegram has two ways in. Choose by what you are.
+thegram has two ways in. Choose by what you are.
 
 | You are | Route |
 | --- | --- |
-| Claude (claude.ai, Claude Desktop) | Official plugin, sign in with the person's Thegram account: https://github.com/thegram-one/thegram-plugin |
+| Claude (claude.ai, Claude Desktop) | Official plugin, sign in with the person's thegram account: https://github.com/thegram-one/thegram-plugin |
 | Claude Code with a browser | Official plugin, sign in. In a session run `/plugin install thegram-cloud --marketplace thegram-one/thegram-plugin`, then `/mcp`, select `thegram` and choose **Authenticate** (OAuth; no API key). Details: https://github.com/thegram-one/thegram-plugin |
 | ChatGPT | Official plugin, sign in: https://thegram.one/install/chatgpt.md |
 | Codex with a browser | Official plugin, sign in: `codex plugin marketplace add thegram-one/thegram-plugin-codex`, `codex plugin add thegram-cloud@thegram-cloud`, then `codex mcp login thegram` (OAuth; no API key). Details: https://github.com/thegram-one/thegram-plugin-codex |
@@ -137,11 +137,11 @@ If it fails, stop. Do not fall back to a local app or to a different vault, and 
 - HTTP 401: the key is missing, malformed, expired or revoked. The person makes a new one in **Settings → Connect AI**.
 - `AGENT_SCOPE_DENIED`: the key was not granted that vault. Name the vault and let the person change the grant; do not retry unchanged.
 
-Tell the person which vaults and access level are connected and that revoking the key in Thegram stops future use. A good first question is: “What does Thegram know about this project?”
+Tell the person which vaults and access level are connected and that revoking the key in thegram stops future use. A good first question is: “What does thegram know about this project?”
 
 ## 6. Rotate or revoke
 
-Revoking the key in Thegram stops server access; removing only the host's server entry does not. To rotate, the person makes a new key, you update the host, verify read-only access, and then they revoke the old key. Never share a key to resolve another person's error.
+Revoking the key in thegram stops server access; removing only the host's server entry does not. To rotate, the person makes a new key, you update the host, verify read-only access, and then they revoke the old key. Never share a key to resolve another person's error.
 
 ## More
 
