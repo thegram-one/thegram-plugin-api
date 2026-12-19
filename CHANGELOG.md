@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Skill: copied from `thegram-vault` 7960e9fb (`SKILL.md` b411bcbc…, `WORK.md` d6614e65…). `WORK.md` follows the zero-human server: a finished task closes on its status alone (no `evidence` record required, no verifier, no `unverified_evidence` exception in `blocked_by`; an evidence record is optional, for the next reader); a task with no owner is in the agent pool; a missing credential, spend or term becomes a task owned by an agent instead of a question to a person; merging or deploying follows the instruction or earlier policy; comments mention nobody. `SKILL.md`: a `curate_pending` item an agent cannot judge is dismissed with the reason, so the next reader does not take it up again.
+
 ## 5.17.0 — 2026-12-16
 
 - The server lists a sixth tool, `vault_curate`: it lists what a write may have made wrong (a read answer carries `curate_pending` then) and records the agent's apply, confirmation or dismissal with its evidence. In a vault where curation is off it answers `done` with reason `off` and changes nothing. README says six tools. Released together with the Claude, Codex/ChatGPT and Gemini plugins. Key permissions are unchanged.
