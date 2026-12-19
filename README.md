@@ -1,6 +1,6 @@
 # Thegram for API-key agents
 
-Thegram is the AI knowledge base for enterprise AX: it turns scattered documents and decisions into linked goals, decisions, requirements, evidence and sources that people, Thegram AI and coding agents read as one record, with every change kept as history. This plugin connects coding agents and backend services to Thegram with a scoped API key instead of OAuth, and gives them the same memory skill: find an earlier decision, list a project's open risks, count records exactly, or remember what you tell it to keep.
+Thegram is the AI knowledge base for enterprise AX: it turns scattered documents and decisions into linked goals, decisions, requirements, evidence and sources that people and coding agents read as one record, with every change kept as history. This plugin connects coding agents and backend services to Thegram with a scoped API key instead of OAuth, and gives them the same memory skill: find an earlier decision, list a project's open risks, count records exactly, or remember what you tell it to keep.
 
 Use it when the host cannot complete a browser sign-in: Claude Code on a server, Codex, OpenCode, OMP, or a service that speaks MCP over HTTP. If you can sign in with your Thegram account, use the OAuth plugin for your host instead.
 
@@ -24,7 +24,7 @@ It covers every host that takes a header, not only the four named here (Grok, Mu
 
 ## 1. Issue a scoped key
 
-Sign in at https://vault.thegram.one/, open **Settings > Connect AI**, name the key for the agent or service, select only the vaults it needs and grant the minimum permissions. Prefer read access unless writes are required. Writing needs write access; Google Drive needs its own connection and grant. A key expires within 90 days and its secret is shown once. It cannot exceed your vault membership or your organization's policy, and a vault grant is not a sandbox for single documents.
+Sign in at https://vault.thegram.one/, open **Settings > Connect AI**, name the key for the agent or service, select only the vaults it needs and grant the minimum permissions. Prefer read access unless writes are required. Writing needs write access. A key expires within 90 days and its secret is shown once. It cannot exceed your vault membership or your organization's policy, and a vault grant is not a sandbox for single documents.
 
 Use a separate key for each agent or service. Never paste the key into a command argument, a repository, shell history or a URL.
 
@@ -94,7 +94,7 @@ Revoking the key in **Settings > Connect AI** stops server access; removing only
 
 ## Data and permissions
 
-Memory requests go to `https://vault.thegram.one/mcp`. Requests can contain search words and query conditions, selected document and record identifiers, and content and source references the user authorizes the agent to save. The server returns the authorized vault or separately connected Drive data, as requested through that key. Each agent has its own access scope; manage grants and disconnect agents in **Settings > Connected agents** at https://vault.thegram.one/settings/agents.
+Memory requests go to `https://vault.thegram.one/mcp`. Requests can contain search words and query conditions, selected document and record identifiers, and content and source references the user authorizes the agent to save. The server returns the authorized vault data, as requested through that key. Each agent has its own access scope; manage grants and disconnect agents in **Settings > Connected agents** at https://vault.thegram.one/settings/agents.
 
 Retrieval and drafts stay read-only. Writes stay within the approved purpose and destination, and require the user's authorization. The plugin itself fetches nothing. This plugin declares no local MCP command, lifecycle hook or script, and bundles no credential: the only secret is the key you enter, and Claude Code keeps it in the system credential store.
 
@@ -111,6 +111,6 @@ Version 5.17.0 lists a key six tools: the four knowledge tools (`vault_query`, `
 
 The skill is written once, in the Thegram MCP server (`thegram-vault`, `rust/vaultd/crates/mcp/src/skills/thegram-cloud/SKILL.md`), which sends it to Claude. `scripts/skill-copies.sh sync` there copies it into this repository and into `thegram-plugin-codex` byte for byte, and its `check` (on every skill change and nightly) names a copy that drifted. Do not edit `skills/thegram-cloud/` here; change the server's skill and sync it.
 
-An uploaded file (hwp, docx, xlsx, pptx, pdf …) needs no tool of its own: ask about it by its name and the agent reads its content with `vault_query` and `vault_read` and answers from it. Since 5.15.0 the server no longer lists the fourteen `vault_file_*` tools, `vault_connect` or `vault_skill_write` to a key; a client that still calls one is answered `Unknown tool` until it reconnects and reads the tool list again. A file itself is edited in the Thegram app.
+An uploaded file (hwp, docx, xlsx, pptx, pdf …) needs no tool of its own: ask about it by its name and the agent reads its content with `vault_query` and `vault_read` and answers from it. Since 5.15.0 the server no longer lists the fourteen `vault_file_*` tools or `vault_skill_write` to a key; a client that still calls one is answered `Unknown tool` until it reconnects and reads the tool list again. A file itself is edited in the Thegram app.
 
 Asked to register the person's own to-do or appointment, the agent files it with `vault_add {op:"note", type:"task"|"event"}`: a task the person owns (nobody is told, it waits for no approval and needs no criterion) or an event at its time, which their Thegram home and schedule show. A task written with a person's name as its owner asks that person, who is told in its thread; the answer's `told` names who was. The cloud tools expose no Inbox proposal operation, and none of this changes API-key permissions.

@@ -28,7 +28,7 @@ Ask them to open https://vault.thegram.one/, sign in, go to **Settings → Conne
 
 - Name it for you (for example `OpenCode on my laptop`). One key per agent or service.
 - Give it only the vaults you need and the least permission. Read access unless you must write.
-- The secret is shown once, so they copy it then. Google Drive needs its own connection and grant.
+- The secret is shown once, so they copy it then.
 
 A key never exceeds the person's vault membership or their organization's policy, and it expires on the date shown when it is made.
 
