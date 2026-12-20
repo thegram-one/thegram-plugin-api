@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 5.18.0 — 2026-12-20
 
+- Released together with the Claude, Codex/ChatGPT and Gemini plugins. README describes the lighter save path and a task closed on its status. Key permissions are unchanged.
 - Skill: copied from `thegram-vault` 7209be2d (`SKILL.md` 4e489246…, `WORK.md` 60d83df0…). `SKILL.md`: before the first document or records write, read `@guide/write` once, in the same call as the document, in place of `@guide/types` and `@guide/body` (they hold the detail); a write's receipt is what was stored, so read back only what a warning names; read `WORK.md` to take up or close a task. `WORK.md`: read `## Handoff` with the task and close both in one edit.
 - README and `INSTALL.md` no longer mention Thegram AI, Google Drive grants or the removed `vault_connect` tool. No tool, skill or permission changes.
 - Skill: copied from `thegram-vault` 7960e9fb (`SKILL.md` b411bcbc…, `WORK.md` d6614e65…). `WORK.md` follows the zero-human server: a finished task closes on its status alone (no `evidence` record required, no verifier, no `unverified_evidence` exception in `blocked_by`; an evidence record is optional, for the next reader); a task with no owner is in the agent pool; a missing credential, spend or term becomes a task owned by an agent instead of a question to a person; merging or deploying follows the instruction or earlier policy; comments mention nobody. `SKILL.md`: a `curate_pending` item an agent cannot judge is dismissed with the reason, so the next reader does not take it up again.
