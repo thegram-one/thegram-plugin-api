@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 5.19.0 — 2026-12-20
 
-- `INSTALL.md` routes Gemini to its custom app (sign in; no API key, client ID or secret) instead of the API-key route, and the README host table lists it. The API-key route keeps Grok, Muse, Cursor and other agents. No plugin, skill or permission changes.
+- Skill: copied from `thegram-vault` 26a7fe64 (#987; `SKILL.md` 10e8afce…, `WORK.md` 60d83df0… unchanged). A note or an edit needs no guide; `@guide/write` is read only before the first document or records add. A task the person calls done is set `completed`, nothing more; a handoff and a report belong to a task the agent took up. The server now carries its write rules in the `vault_add` and `vault_change` descriptions instead of its instructions.
+- The Claude plugin (5.18.1, its own bundled skill) and the Gemini registration (5.18.0) have nothing to ship for this change and keep their versions.
+- `INSTALL.md` routes Gemini to its custom app (sign in; no API key, client ID or secret) instead of the API-key route, and the README host table lists it. The API-key route keeps Grok, Muse, Cursor and other agents. Key permissions are unchanged.
 
 ## 5.18.0 — 2026-12-20
 
