@@ -16,8 +16,8 @@ Nothing actionable: say so, stop.
 Work to the task's `criterion`, nothing wider. Search `vault_skill` with words of the title; follow a matching SKILL.md. Pass the matching skill's SKILL.md path as `skill` on every `vault_add` and `vault_change` call, comments included; with no match pass `skills/thegram-cloud/SKILL.md`, never WORK.md.
 
 ## 4. Close
-Before the final answer no task of yours is `active`, and if you changed the project, `## Handoff` is replaced with what is done, what is open and the next step.
-- Criterion met: set `completed`, whoever owns the task; the status alone closes it and nobody checks anything. Done before you registered it: add the task `completed`. An `evidence` record (command and result, or PR/commit ref) linked `supports` is optional: add one only when it helps the next reader.
+Before the final answer no task of yours is `active`, and if you changed the project, `## Handoff` is replaced with what is done, what is open and the next step. Read `## Handoff` with the task, then do both in one edit.
+- Criterion met: set `completed`, whoever owns the task; the status alone closes it. Done before you registered it: add the task `completed`. An `evidence` record (command and result, or PR/commit ref) linked `supports` is optional: add one only when it helps the next reader.
 - The person says they did a task themselves: `completed` on their word.
 - A credential, a spend or a term to accept comes from the instruction or earlier policy. When it is missing, never ask a person: record a task owned by an agent (`agent:<name>`) that names what is missing and the default you will proceed with, and carry on. What you can write stands; a person who disagrees says so in a comment.
 - Otherwise stuck: `blocked`, and say on what.
