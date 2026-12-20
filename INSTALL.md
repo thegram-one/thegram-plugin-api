@@ -14,7 +14,8 @@ Thegram has two ways in. Choose by what you are.
 | Claude Code with a browser | Official plugin, sign in. In a session run `/plugin install thegram-cloud --marketplace thegram-one/thegram-plugin`, then `/mcp`, select `thegram` and choose **Authenticate** (OAuth; no API key). Details: https://github.com/thegram-one/thegram-plugin |
 | ChatGPT | Official plugin, sign in: https://thegram.one/install/chatgpt.md |
 | Codex with a browser | Official plugin, sign in: `codex plugin marketplace add thegram-one/thegram-plugin-codex`, `codex plugin add thegram-cloud@thegram-cloud`, then `codex mcp login thegram` (OAuth; no API key). Details: https://github.com/thegram-one/thegram-plugin-codex |
-| Anything else: OpenCode, OMP, Cursor, Gemini, Grok, Muse or any other coding agent, assistant or service. Also Claude Code or Codex on a machine with no browser. | **Continue here: scoped API key.** |
+| Gemini (the Gemini app) | Custom app, sign in; no API key, client ID or secret. The person opens https://gemini.google.com/customize/connectors, chooses **Create custom app**, enters `https://vault.thegram.one/mcp` as the MCP server URL with the client ID and secret left empty, connects, signs in to Thegram and authorizes. Details: https://thegram.one/install/#gemini |
+| Anything else: OpenCode, OMP, Cursor, Grok, Muse or any other coding agent, assistant or service. Also Claude Code or Codex on a machine with no browser. | **Continue here: scoped API key.** |
 
 On the official-plugin route stop and follow that README. Do not add this route beside it: two registrations of the `thegram` server give you two copies of the same tools.
 
@@ -108,7 +109,7 @@ Add this server to `~/.cursor/mcp.json` (or the project's `.cursor/mcp.json`). `
 
 Merge it into the existing file; do not replace the other servers.
 
-### Any other host: Gemini, Grok, Muse, other agents and services
+### Any other host: Grok, Muse, other agents and services
 
 Use the host's own documented way to add a remote MCP server by URL with a custom header, and enter:
 

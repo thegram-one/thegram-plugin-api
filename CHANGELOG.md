@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `INSTALL.md` routes Gemini to its custom app (sign in; no API key, client ID or secret) instead of the API-key route, and the README host table lists it. The API-key route keeps Grok, Muse, Cursor and other agents. No plugin, skill or permission changes.
+
 ## 5.18.0 — 2026-12-20
 
 - Released together with the Claude, Codex/ChatGPT and Gemini plugins. README describes the lighter save path and a task closed on its status. Key permissions are unchanged.
