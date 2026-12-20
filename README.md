@@ -8,6 +8,7 @@ Use it when the host cannot complete a browser sign-in: Claude Code on a server,
 | --- | --- | --- |
 | Claude: claude.ai, Claude desktop, Claude Code, the Claude directory | https://github.com/thegram-one/thegram-plugin | OAuth |
 | Codex and ChatGPT | https://github.com/thegram-one/thegram-plugin-codex | OAuth |
+| Gemini (custom app) | https://github.com/thegram-one/thegram-plugin-gemini | OAuth |
 | Claude Code, Codex, OpenCode, OMP and services with a scoped API key (this repository) | https://github.com/thegram-one/thegram-plugin-api | API key |
 
 Install one Thegram plugin per host. Two plugins that both register the `thegram` server give the agent two sets of the same tools.
@@ -20,7 +21,7 @@ Give your agent this one line. [INSTALL.md](INSTALL.md) is written for the agent
 Install Thegram by following https://raw.githubusercontent.com/thegram-one/thegram-plugin-api/main/INSTALL.md
 ```
 
-It covers every host that takes a header, not only the four named here (Grok, Muse, Gemini, Cursor and other agents too). It needs no OAuth client ID.
+It covers every host that takes a header, not only the four named here (Grok, Muse, Cursor and other agents too; Gemini signs in as a custom app instead). It needs no OAuth client ID.
 
 ## 1. Issue a scoped key
 
