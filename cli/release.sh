@@ -21,8 +21,12 @@ done
 thegram-ota publish-cli -token-file "$keys/admin-token" -key "$keys/cli-signing.ed25519" \
 	-dir dist -version "$version" -git-sha "$(git rev-parse HEAD)" "$@"
 
-./formula.sh "$version" "$released" >"$released/thegram.rb"
-held=$(gh api "repos/$tap/contents/Formula/thegram.rb" --jq .sha 2>/dev/null || true)
-gh api -X PUT "repos/$tap/contents/Formula/thegram.rb" --silent \
-	-f message="thegram $version" -f content="$(base64 <"$released/thegram.rb" | tr -d '\n')" ${held:+-f sha="$held"}
+gh repo clone "$tap" "$released/tap" -- -q
+mkdir -p "$released/tap/Formula"
+./formula.sh "$version" "$released" >"$released/tap/Formula/thegram.rb"
+git -C "$released/tap" add Formula/thegram.rb
+if ! git -C "$released/tap" diff --cached --quiet; then
+	git -C "$released/tap" commit -q -m "thegram $version"
+	git -C "$released/tap" push -q
+fi
 echo "published thegram $version to ota.thegram.one and $tap"
