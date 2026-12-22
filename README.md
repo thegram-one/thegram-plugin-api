@@ -27,11 +27,19 @@ It covers every host that takes a header, not only the four named here (Grok, Mu
 
 Sign in at https://vault.thegram.one/, open **Settings > Connect AI**, name the key for the agent or service, select only the vaults it needs and grant the minimum permissions. Prefer read access unless writes are required. Writing needs write access. A key expires within 90 days and its secret is shown once. It cannot exceed your vault membership or your organization's policy, and a vault grant is not a sandbox for single documents.
 
-Use a separate key for each agent or service. Never paste the key into a command argument, a repository, shell history or a URL.
+The Thegram CLI connects every coding agent on a computer with one key. By hand, use a separate key for each agent or service. Never paste the key into a command argument, a repository, shell history or a URL.
 
 ## 2. Connect the host
 
-Every host uses one endpoint, `https://vault.thegram.one/mcp` (Streamable HTTP), and sends the key as `Authorization: Bearer <key>`.
+### macOS and Linux: the Thegram CLI
+
+```sh
+curl -fsSL https://ota.thegram.one/cli/install.sh | sh
+```
+
+It finds Claude Code, Codex, OMP, OpenCode, Pi and Hermes, asks for the key once, and lets you choose which of them to connect and whether it updates itself. The key is kept in one file that only you can read. A connection by sign-in (OAuth) is left as it is, and an earlier API-key connection, the `thegram-api` plugin included, is replaced. [cli/README.md](cli/README.md) says what it changes, what it sends and how to remove it.
+
+The sections below connect one host by hand: on Windows, for other hosts, or if you do not want the CLI. Every host uses one endpoint, `https://vault.thegram.one/mcp` (Streamable HTTP), and sends the key as `Authorization: Bearer <key>`.
 
 ### Claude Code
 
