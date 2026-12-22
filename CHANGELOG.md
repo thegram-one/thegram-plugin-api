@@ -1,5 +1,9 @@
 # Changelog
 
+## Guides — 2026-12-22
+
+- README and `INSTALL.md` present the Thegram CLI and connecting one host by hand as two equal ways, and an agent lets the person choose.
+
 ## Thegram CLI 0.2.0 — 2026-12-22
 
 - Install with Homebrew: `brew install thegram-one/tap/thegram`, then `thegram setup`. Or with Node.js: `npx thegram`. The programs are also in the GitHub releases, built there from this repository.
