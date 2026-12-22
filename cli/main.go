@@ -36,6 +36,9 @@ func start(args []string) error {
 	if err != nil {
 		return err
 	}
+	if err := h.useNewest(args); err != nil {
+		return err
+	}
 	command := "status"
 	if len(args) > 0 {
 		command, args = args[0], args[1:]

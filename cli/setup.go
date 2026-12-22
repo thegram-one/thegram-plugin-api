@@ -4,7 +4,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -216,28 +215,16 @@ func browse(page string) {
 }
 
 func (h home) place() error {
-	own, err := os.Executable()
+	own, err := ownProgram()
 	if err != nil {
 		return err
 	}
-	if own, err = filepath.EvalSymlinks(own); err != nil {
-		return err
-	}
 	if held, err := filepath.EvalSymlinks(h.program()); err != nil || held != own {
-		source, err := os.Open(own)
-		if err != nil {
-			return err
-		}
-		defer source.Close()
-		raw, err := io.ReadAll(source)
-		if err != nil {
-			return err
-		}
-		if err := writeFile(h.program(), raw, 0o755); err != nil {
+		if err := h.copyProgram(own); err != nil {
 			return err
 		}
 	}
-	if shortcut := h.shortcut(); shortcut != "" && !exists(shortcut) {
+	if shortcut := h.shortcut(); shortcut != "" && !exists(shortcut) && packageRemoval() == "" {
 		_ = os.Remove(shortcut)
 		return os.Symlink(h.program(), shortcut)
 	}
@@ -287,7 +274,7 @@ func (h home) apply(present []found, wanted wishes) error {
 	if wanted.autoUpdate {
 		fmt.Println(say("자동 업데이트: 켜짐", "Automatic updates: on"))
 	} else {
-		fmt.Println(say("자동 업데이트: 꺼짐 (thegram update로 직접 업데이트해요)", "Automatic updates: off (run thegram update yourself)"))
+		fmt.Println(say("자동 업데이트: 꺼짐. 직접 업데이트하기: ", "Automatic updates: off. Update yourself: ") + h.called() + " update")
 	}
 	fmt.Println(say("선택 바꾸기: ", "Change this later: ") + h.called() + " setup")
 	if len(failed) > 0 {
@@ -297,7 +284,7 @@ func (h home) apply(present []found, wanted wishes) error {
 }
 
 func (h home) called() string {
-	if h.ours(h.shortcut()) {
+	if h.ours(h.shortcut()) || packageRemoval() != "" {
 		return "thegram"
 	}
 	return h.program()
@@ -394,5 +381,8 @@ func (h home) uninstall() error {
 		}
 	}
 	fmt.Println(say("모두 지웠어요. API 키는 Thegram 설정에서 취소할 수 있어요.", "Everything was removed. Revoke the API key in Thegram's settings."))
+	if removal := packageRemoval(); removal != "" {
+		fmt.Println(say("패키지는 이 명령으로 지워요: ", "Remove the package with: ") + removal)
+	}
 	return nil
 }

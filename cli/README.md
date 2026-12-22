@@ -3,8 +3,11 @@
 One program that connects the coding agents on a computer to [Thegram](https://thegram.one) with one API key: Claude Code, Codex, OMP, OpenCode, Pi and Hermes. macOS and Linux.
 
 ```sh
-curl -fsSL https://ota.thegram.one/cli/install.sh | sh
+brew install thegram-one/tap/thegram
+thegram setup
 ```
+
+Without Homebrew: `curl -fsSL https://ota.thegram.one/cli/install.sh | sh`, or take the program from the [releases](https://github.com/thegram-one/thegram-plugin-api/releases) and run `./thegram setup`.
 
 It looks for the agents that are installed, asks for one API key (**Settings > Connect AI** at https://vault.thegram.one/), and lets you choose which agents to connect and whether it updates itself. Nothing is changed before you have chosen.
 
@@ -14,7 +17,7 @@ It looks for the agents that are installed, asks for one API key (**Settings > C
 | `thegram status` | the connections, the key and the version |
 | `thegram key` | replace the API key, for every agent and the sessions already running |
 | `thegram update` | update now |
-| `thegram uninstall` | remove every connection and the program |
+| `thegram uninstall` | remove every connection and the program; run it before you remove the package |
 
 Without questions, for a server or an agent that installs it:
 
@@ -38,6 +41,8 @@ The key is kept once, in `~/.thegram/credentials`, readable by you alone. It is 
 
 With automatic updates on, the program asks `https://ota.thegram.one` for a newer release when an agent starts it, at most once an hour and without holding the agent up. A release is installed only when it is signed with Thegram's release key, is newer than the one installed, and starts and reaches Thegram on this computer. Otherwise the installed program stays, and `thegram status` says why. Running sessions keep the program they started with.
 
+Agents run the program in `~/.thegram`, which is what updates itself. A package brings the first one: when the package and that program differ, the newer of the two is used, so `brew upgrade` is not needed with automatic updates on and works with them off.
+
 ## Develop
 
 ```sh
@@ -47,4 +52,4 @@ go test -race ./...
 
 `./licenses.sh` renews `licenses.txt` after a dependency changes.
 
-To release, raise `VERSION`, merge, and run `./release.sh` with `thegram-ota` on the `PATH`. The signing key stays on the publisher's machine (`~/.config/thegram-ota/cli-signing.ed25519`); its public half is `releaseKey` in `update.go`. Installed programs trust no other key, so losing it means every person has to install again.
+To release, raise `VERSION`, merge, and push the tag `cli-v<version>` on that commit: `cli-release.yml` builds the programs and packages and puts them in a GitHub release. Then run `./release.sh` with `thegram-ota` on the `PATH`. It checks that this computer builds the same programs byte for byte, publishes them to ota.thegram.one and renews the Homebrew formula in `thegram-one/homebrew-tap`. The signing key stays on the publisher's machine (`~/.config/thegram-ota/cli-signing.ed25519`); its public half is `releaseKey` in `update.go`. Installed programs trust no other key, so losing it means every person has to install again.

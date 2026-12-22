@@ -1,0 +1,50 @@
+name: cli release
+
+on:
+  push:
+    tags: ['cli-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: cli/go.mod
+          cache: false
+      - run: test "$GITHUB_REF_NAME" = "cli-v$(cat VERSION)"
+      - run: go test ./...
+      - run: ./build.sh
+      - run: npm pack ./npm
+        working-directory: cli/packages
+      - run: shasum -a 256 *.tar.gz *.tgz | tee SHA256SUMS
+        working-directory: cli/packages
+      - run: gh release create "$GITHUB_REF_NAME" *.tar.gz *.tgz SHA256SUMS --verify-tag --latest=false --title "Thegram CLI $(cat ../VERSION)" --notes "brew install thegram-one/tap/thegram"
+        working-directory: cli/packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+  npm:
+    needs: release
+    if: vars.NPM_TRUSTED_PUBLISHING == 'on'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -p '*.tgz'
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: npm publish ./thegram-*.tgz --access public
