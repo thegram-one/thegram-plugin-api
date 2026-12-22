@@ -38,7 +38,7 @@ brew install thegram-one/tap/thegram
 thegram setup
 ```
 
-Without Homebrew, on a server for example: `curl -fsSL https://ota.thegram.one/cli/install.sh | sh`. The programs are also in the [releases](https://github.com/thegram-one/thegram-plugin-api/releases).
+With Node.js instead: `npx thegram`. On a server with neither: `curl -fsSL https://ota.thegram.one/cli/install.sh | sh`. The programs are also in the [releases](https://github.com/thegram-one/thegram-plugin-api/releases).
 
 It finds Claude Code, Codex, OMP, OpenCode, Pi and Hermes, asks for the key once, and lets you choose which of them to connect and whether it updates itself. The key is kept in one file that only you can read. A connection by sign-in (OAuth) is left as it is, and an earlier API-key connection, the `thegram-api` plugin included, is replaced. [cli/README.md](cli/README.md) says what it changes, what it sends and how to remove it.
 
