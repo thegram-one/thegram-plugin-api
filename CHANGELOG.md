@@ -2,7 +2,7 @@
 
 ## Thegram CLI 0.2.0 — 2026-12-22
 
-- Install with Homebrew: `brew install thegram-one/tap/thegram`, then `thegram setup`. The programs are also in the GitHub releases, built there from this repository.
+- Install with Homebrew: `brew install thegram-one/tap/thegram`, then `thegram setup`. Or with Node.js: `npx thegram`. The programs are also in the GitHub releases, built there from this repository.
 - When the package and the program that updates itself differ, the newer of the two is used. An older release never replaces a newer package.
 - `thegram uninstall` names the command that removes the package.
 

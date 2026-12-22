@@ -57,7 +57,13 @@ brew install thegram-one/tap/thegram
 thegram setup --agents claude,codex --auto-update on
 ```
 
-Without Homebrew:
+With Node.js instead:
+
+```sh
+npx -y thegram setup --agents claude,codex --auto-update on
+```
+
+With neither:
 
 ```sh
 curl -fsSL https://ota.thegram.one/cli/install.sh | sh -s -- --agents claude,codex --auto-update on

@@ -7,7 +7,7 @@ brew install thegram-one/tap/thegram
 thegram setup
 ```
 
-Without Homebrew: `curl -fsSL https://ota.thegram.one/cli/install.sh | sh`, or take the program from the [releases](https://github.com/thegram-one/thegram-plugin-api/releases) and run `./thegram setup`.
+With Node.js instead: `npx thegram`. With neither: `curl -fsSL https://ota.thegram.one/cli/install.sh | sh`, or take the program from the [releases](https://github.com/thegram-one/thegram-plugin-api/releases) and run `./thegram setup`.
 
 It looks for the agents that are installed, asks for one API key (**Settings > Connect AI** at https://vault.thegram.one/), and lets you choose which agents to connect and whether it updates itself. Nothing is changed before you have chosen.
 
@@ -52,4 +52,4 @@ go test -race ./...
 
 `./licenses.sh` renews `licenses.txt` after a dependency changes.
 
-To release, raise `VERSION`, merge, and push the tag `cli-v<version>` on that commit: `cli-release.yml` builds the programs and packages and puts them in a GitHub release. Then run `./release.sh` with `thegram-ota` on the `PATH`. It checks that this computer builds the same programs byte for byte, publishes them to ota.thegram.one and renews the Homebrew formula in `thegram-one/homebrew-tap`. The signing key stays on the publisher's machine (`~/.config/thegram-ota/cli-signing.ed25519`); its public half is `releaseKey` in `update.go`. Installed programs trust no other key, so losing it means every person has to install again.
+To release, raise `VERSION`, merge, and push the tag `cli-v<version>` on that commit: `cli-release.yml` builds the programs and packages and puts them in a GitHub release. It also publishes to npm when the repository variable `NPM_TRUSTED_PUBLISHING` is `on`; until then run `npm publish --access public` with the address of the release's `.tgz`. npm scans a new version for 5 to 15 minutes before it can be installed. Then run `./release.sh` with `thegram-ota` on the `PATH`. It checks that this computer builds the same programs byte for byte, publishes them to ota.thegram.one and renews the Homebrew formula in `thegram-one/homebrew-tap`. The signing key stays on the publisher's machine (`~/.config/thegram-ota/cli-signing.ed25519`); its public half is `releaseKey` in `update.go`. Installed programs trust no other key, so losing it means every person has to install again.
