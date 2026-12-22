@@ -53,10 +53,17 @@ It finds the coding agents on the computer, connects the chosen ones and keeps i
 Ask the person which agents to connect and whether the CLI may update itself, then run this with the key in the environment (section 2) and their answers:
 
 ```sh
+brew install thegram-one/tap/thegram
+thegram setup --agents claude,codex --auto-update on
+```
+
+Without Homebrew:
+
+```sh
 curl -fsSL https://ota.thegram.one/cli/install.sh | sh -s -- --agents claude,codex --auto-update on
 ```
 
-`--agents` takes `claude`, `codex`, `omp`, `opencode`, `pi`, `hermes` or `all`; `--auto-update` takes `on` or `off`. The person can also run `curl -fsSL https://ota.thegram.one/cli/install.sh | sh` in their own terminal: it asks for the key at a masked prompt and lets them choose.
+`--agents` takes `claude`, `codex`, `omp`, `opencode`, `pi`, `hermes` or `all`; `--auto-update` takes `on` or `off`. The person can also run `thegram setup` in their own terminal: it asks for the key at a masked prompt and lets them choose.
 
 The CLI keeps the key itself, so `THEGRAM_API_KEY` is not needed afterwards. `~/.thegram/bin/thegram status` shows what is connected. Go on to section 6.
 
