@@ -15,7 +15,8 @@ Thegram has two ways in. Choose by what you are.
 | ChatGPT | Official plugin, sign in: https://thegram.one/install/chatgpt.md |
 | Codex with a browser | Official plugin, sign in: `codex plugin marketplace add thegram-one/thegram-plugin-codex`, `codex plugin add thegram-cloud@thegram-cloud`, then `codex mcp login thegram` (OAuth; no API key). Details: https://github.com/thegram-one/thegram-plugin-codex |
 | Gemini (the Gemini app) | Custom app, sign in; no API key, client ID or secret. The person opens https://gemini.google.com/customize/connectors, chooses **Create custom app**, enters `https://vault.thegram.one/mcp` as the MCP server URL with the client ID and secret left empty, connects, signs in to Thegram and authorizes. Details: https://thegram.one/install/#gemini |
-| Anything else: OpenCode, OMP, Cursor, Grok, Muse or any other coding agent, assistant or service. Also Claude Code or Codex on a machine with no browser. | **Continue here: scoped API key.** |
+| OMP, OpenCode, Pi or Hermes on macOS or Linux. Also Claude Code or Codex on a machine with no browser. | **Continue here: the Thegram CLI, sections 1 to 3.** One API key connects all of them. |
+| Anything else: Cursor, Grok, Muse or any other coding agent, assistant or service, and every agent on Windows. | **Continue here: scoped API key by hand, sections 1, 2 and 4.** |
 
 On the official-plugin route stop and follow that README. Do not add this route beside it: two registrations of the `thegram` server give you two copies of the same tools.
 
@@ -27,7 +28,7 @@ The person has only sent you this link, so they have no key for you yet: ask for
 
 Ask them to open https://vault.thegram.one/, sign in, go to **Settings → Connect AI** and create an API key for you:
 
-- Name it for you (for example `OpenCode on my laptop`). One key per agent or service.
+- Name it for the computer (for example `My laptop`): the Thegram CLI connects every agent on it with this one key. By hand, name it for you, one key per agent or service.
 - Give it only the vaults you need and the least permission. Read access unless you must write.
 - The secret is shown once, so they copy it then.
 
@@ -45,11 +46,25 @@ read -rs THEGRAM_API_KEY && export THEGRAM_API_KEY
 
 For later sessions they add `export THEGRAM_API_KEY=…` to their own profile themselves. The commands below pass the name of the variable, never its value.
 
-## 3. Connect the server
+## 3. Connect with the Thegram CLI
+
+It finds the coding agents on the computer, connects the chosen ones and keeps itself up to date. An agent that is connected by sign-in (OAuth) is left as it is. What it does and sends: [cli/README.md](cli/README.md).
+
+Ask the person which agents to connect and whether the CLI may update itself, then run this with the key in the environment (section 2) and their answers:
+
+```sh
+curl -fsSL https://ota.thegram.one/cli/install.sh | sh -s -- --agents claude,codex --auto-update on
+```
+
+`--agents` takes `claude`, `codex`, `omp`, `opencode`, `pi`, `hermes` or `all`; `--auto-update` takes `on` or `off`. The person can also run `curl -fsSL https://ota.thegram.one/cli/install.sh | sh` in their own terminal: it asks for the key at a masked prompt and lets them choose.
+
+The CLI keeps the key itself, so `THEGRAM_API_KEY` is not needed afterwards. `~/.thegram/bin/thegram status` shows what is connected. Go on to section 6.
+
+## 4. Connect by hand
 
 Every host uses one endpoint, `https://vault.thegram.one/mcp` (Streamable HTTP), and sends the key as `Authorization: Bearer <key>`. Run the block for the host you are. Remove an old manually added `thegram` server first and keep unrelated servers and plugins.
 
-### Claude Code with no browser
+### Claude Code with no browser, on Windows
 
 ```sh
 claude mcp remove --scope user thegram >/dev/null 2>&1 || true
@@ -59,7 +74,7 @@ claude plugin install thegram-api@thegram-api
 
 Then the person runs `/plugin configure thegram-api@thegram-api` in Claude Code and enters the key at the masked prompt; Claude Code keeps it in the system credential store. Never pass it with `--config`. Do not install the OAuth plugin `thegram-cloud` beside it.
 
-### Codex with no browser
+### Codex with no browser, on Windows
 
 ```sh
 codex mcp remove thegram >/dev/null 2>&1 || true
@@ -125,11 +140,11 @@ If the host has a Bearer-token field, enter only the key, without a second `Bear
 
 This is MCP over HTTP (JSON-RPC 2.0), not a REST API: use the host's MCP client, let it send `initialize` and carry the returned session headers, and send the Bearer header on every request. Send the key only to `vault.thegram.one` and never follow a redirect with it.
 
-## 4. Skill: nothing to install
+## 5. Skill: nothing to install
 
-The server sends the skill to every connection: its instructions send you to `vault_skill` for the task loop (`skills/thegram-cloud/WORK.md`) and the other skill files they name. Do not copy skill files into the host's skills directory: a copy goes stale when the server's skill changes. If an earlier setup copied `skills/thegram-cloud/`, delete that folder. The Claude Code plugin in section 3 carries its own copy and needs nothing from you.
+The server sends the skill to every connection: its instructions send you to `vault_skill` for the task loop (`skills/thegram-cloud/WORK.md`) and the other skill files they name. Do not copy skill files into the host's skills directory: a copy goes stale when the server's skill changes. If an earlier setup copied `skills/thegram-cloud/`, delete that folder. The Claude Code plugin in section 4 carries its own copy and needs nothing from you.
 
-## 5. Verify and finish
+## 6. Verify and finish
 
 Installation does not change a running session: start a new one. Then call `vault_read` with `refs: ["@mounts"]`. It lists the vaults the key reaches, its own and any read-only shared ones.
 
@@ -140,7 +155,7 @@ If it fails, stop. Do not fall back to a local app or to a different vault, and 
 
 Tell the person which vaults and access level are connected and that revoking the key in Thegram stops future use. A good first question is: “What does Thegram know about this project?”
 
-## 6. Rotate or revoke
+## 7. Rotate or revoke
 
 Revoking the key in Thegram stops server access; removing only the host's server entry does not. To rotate, the person makes a new key, you update the host, verify read-only access, and then they revoke the old key. Never share a key to resolve another person's error.
 

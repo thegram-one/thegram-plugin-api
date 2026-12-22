@@ -1,5 +1,11 @@
 # Changelog
 
+## Thegram CLI 0.1.0 — 2026-12-22
+
+- New: `curl -fsSL https://ota.thegram.one/cli/install.sh | sh` finds Claude Code, Codex, OMP, OpenCode, Pi and Hermes on macOS and Linux, takes one API key once and connects the ones you choose. Run `thegram setup` again to change the choice, `thegram uninstall` to remove everything. Connections by sign-in (OAuth) are not changed.
+- The CLI can update itself. It installs only releases signed with Thegram's CLI key, and never an older one.
+- README and `INSTALL.md` use it for the API-key route; the steps by hand stay for Windows and other hosts. The plugin, the skill and key permissions are unchanged.
+
 ## 5.19.0 — 2026-12-20
 
 - Skill: copied from `thegram-vault` 26a7fe64 (#987; `SKILL.md` 10e8afce…, `WORK.md` 60d83df0… unchanged). A note or an edit needs no guide; `@guide/write` is read only before the first document or records add. A task the person calls done is set `completed`, nothing more; a handoff and a report belong to a task the agent took up. The server now carries its write rules in the `vault_add` and `vault_change` descriptions instead of its instructions.
