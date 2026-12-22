@@ -29,13 +29,32 @@ curl -fsSL https://ota.thegram.one/cli/install.sh | THEGRAM_API_KEY=... sh -s --
 
 ## What it does to an agent
 
-Each chosen agent gets one MCP server named `thegram` that runs `~/.thegram/bin/thegram mcp <agent>`. That program passes the agent's MCP messages to `https://vault.thegram.one/mcp` with the key, names the agent and its session, and tells Thegram when the session ends. It sends nothing else.
+Each chosen agent gets one MCP server named `thegram` that runs `~/.thegram/bin/thegram mcp <agent>`. That program passes the agent's MCP messages to `https://vault.thegram.one/mcp` with the key, names the agent and its session, and tells Thegram when the session ends. With hooks on, it also reports what the agent is doing (below). It sends nothing else.
 
-- An earlier connection with an API key is replaced. In Claude Code the `thegram-api` plugin is uninstalled, because two connections give the agent two sets of the same tools.
-- A connection by sign-in (OAuth) is shown and left as it is.
-- Only the `thegram` entry of an agent's settings changes.
+- An earlier Thegram connection is replaced: the entry with an API key, and in Claude Code, Codex, OMP and OpenCode the earlier Thegram plugin and its marketplace, because two connections give the agent two sets of the same tools.
+- A connection by sign-in (OAuth) is shown and left as it is, unless you choose that agent yourself; `all` does not include it.
+- Nothing else in an agent's settings changes. No instruction file (`AGENTS.md`, `CLAUDE.md`) is written, and none is needed.
 
 The key is kept once, in `~/.thegram/credentials`, readable by you alone. It is not written into any agent's settings.
+
+## Hooks
+
+`thegram setup` asks whether you want to see your agents at work in Thegram (`--hooks on|off`, on unless you say off). It then adds hooks to each chosen agent, beside the ones already there:
+
+| | Working, waiting or idle | Subagents | Reminded of an open task when it stops | Where |
+| --- | --- | --- | --- | --- |
+| Claude Code | yes | yes | yes | `~/.claude/settings.json` |
+| Codex | yes | yes | yes | `~/.codex/hooks.json`; Codex runs them after you approve them once in `/hooks` |
+| OMP | yes | yes | yes | `~/.omp/agent/extensions/thegram-cli.ts` |
+| OpenCode | yes | no | no | `~/.config/opencode/plugins/thegram-cli.js` |
+| Pi | working or idle | no | no | `~/.pi/agent/extensions/thegram-cli.ts` |
+| Hermes | no | no | no | |
+
+Each open window is one session in Thegram, also when one app holds several Codex conversations. OpenCode is one session for each project folder.
+
+A report says `working`, `waiting` or `idle`; one word for the kind of work (`command`, `edit`, `read`, `approval` …); the name of the folder, not its path; and the names of the subagents. Commands, file names and contents, prompts and answers never leave the computer. A report goes out when this changes and once a minute while the agent is open, over the connection the agent already has.
+
+An agent that stops while it still holds a task in Thegram is told so once, to close it or hand it back. Claude Code and Codex are told in a few lines at the start how work is done with Thegram.
 
 ## Updates
 

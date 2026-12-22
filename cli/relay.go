@@ -37,6 +37,7 @@ type messageParams struct {
 	RequestID json.RawMessage `json:"requestId"`
 	Meta      struct {
 		Version string `json:"io.modelcontextprotocol/protocolVersion"`
+		Session string `json:"sessionId"`
 	} `json:"_meta"`
 }
 
@@ -49,6 +50,10 @@ type relay struct {
 	out     io.Writer
 
 	session string
+	serves  func(session string)
+	closing func()
+
+	outlived func() bool
 
 	mu      sync.Mutex
 	version string
@@ -59,13 +64,17 @@ type relay struct {
 func sessionID(agent string) string {
 	random := make([]byte, 16)
 	rand.Read(random)
+	return sessionOf(agent, random)
+}
+
+func sessionOf(agent string, id []byte) string {
 	host, name := "other", ""
 	for _, each := range agents {
 		if each.id == agent {
 			host, name = each.host, "."+base64.RawURLEncoding.EncodeToString([]byte(each.name))
 		}
 	}
-	return host + "." + hex.EncodeToString(random) + name
+	return host + "." + hex.EncodeToString(id) + name
 }
 
 func newRelay(server, agent string, key func() (string, error), out io.Writer) *relay {
@@ -124,6 +133,9 @@ func (r *relay) serve(ctx context.Context, in io.Reader) error {
 	}
 	cancel()
 	<-finished
+	if r.closing != nil {
+		r.closing()
+	}
 	r.end()
 	select {
 	case err := <-failed:
@@ -150,6 +162,9 @@ func (r *relay) accept(ctx context.Context, running *sync.WaitGroup, line []byte
 	if sent.Method == "initialize" {
 		r.answer(ctx, sent, params, line)
 		return
+	}
+	if params.Meta.Session != "" && r.serves != nil {
+		r.serves(params.Meta.Session)
 	}
 	call, cancel := context.WithCancel(ctx)
 	r.mu.Lock()
@@ -255,7 +270,7 @@ func (r *relay) end() {
 	r.mu.Lock()
 	used := r.used
 	r.mu.Unlock()
-	if !used {
+	if !used || r.outlived != nil && r.outlived() {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), endLimit)

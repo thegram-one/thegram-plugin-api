@@ -110,12 +110,16 @@ func TestHowAnEntryIsConnected(t *testing.T) {
 	}
 }
 
-func TestSignInConnectionsAreNeverOffered(t *testing.T) {
+func TestSignInConnectionsAreReplacedOnlyWhenNamed(t *testing.T) {
 	present := []found{{agent: agents[0], link: linkedByOAuth}, {agent: agents[1], link: unlinked}, {agent: agents[2], link: linkedByKey}}
 	if got, err := named("all", present); err != nil || len(got) != 2 || got[0] != "codex" || got[1] != "omp" {
 		t.Errorf("all: %v %v", got, err)
 	}
-	for _, list := range []string{"claude", "codex,claude", "hermes", ""} {
+	if got, err := named("codex,claude", present); err != nil || len(got) != 2 || got[1] != "claude" {
+		t.Errorf("named: %v %v", got, err)
+	}
+	present[1].err = os.ErrPermission
+	for _, list := range []string{"codex", "hermes", ""} {
 		if got, err := named(list, present); err == nil {
 			t.Errorf("%q chose %v", list, got)
 		}

@@ -43,16 +43,20 @@ type agent struct {
 	state      func(h home) (link, error)
 	connect    func(h home) error
 	disconnect func(h home) error
+	hook       func(h home) error
+	unhook     func(h home) error
 }
 
 var agents = []agent{
-	{"claude", "Claude Code", "claude", "claude", claudeState, claudeConnect, claudeDisconnect},
-	{"codex", "Codex", "codex", "codex", codexState, codexConnect, codexDisconnect},
-	{"omp", "OMP", "omp", "omp", ompState, ompConnect, ompDisconnect},
-	{"opencode", "OpenCode", "other", "opencode", opencodeState, opencodeConnect, opencodeDisconnect},
-	{"pi", "Pi", "other", "pi", piState, piConnect, piDisconnect},
-	{"hermes", "Hermes", "other", "hermes", hermesState, hermesConnect, hermesDisconnect},
+	{"claude", "Claude Code", "claude", "claude", claudeState, claudeConnect, claudeDisconnect, claudeHook, claudeUnhook},
+	{"codex", "Codex", "codex", "codex", codexState, codexConnect, codexDisconnect, codexHook, codexUnhook},
+	{"omp", "OMP", "omp", "omp", ompState, ompConnect, ompDisconnect, ompHook, ompUnhook},
+	{"opencode", "OpenCode", "other", "opencode", opencodeState, opencodeConnect, opencodeDisconnect, opencodeHook, opencodeUnhook},
+	{"pi", "Pi", "other", "pi", piState, piConnect, piDisconnect, piHook, piUnhook},
+	{"hermes", "Hermes", "other", "hermes", hermesState, hermesConnect, hermesDisconnect, nil, nil},
 }
+
+func watchesItself(agent string) bool { return agent == "omp" || agent == "pi" }
 
 type found struct {
 	agent
@@ -197,14 +201,7 @@ func claudeConnect(h home) error {
 	if _, err := run("", "claude", append([]string{"mcp", "add", "--scope", "user", serverName, "--"}, h.serverFor("claude")...)...); err != nil {
 		return err
 	}
-	plugins, err := claudePlugins()
-	if err != nil {
-		return err
-	}
-	if slices.ContainsFunc(plugins, func(each plugin) bool { return each.ID == keyPlugin }) {
-		_, err = run("", "claude", "plugin", "uninstall", keyPlugin)
-	}
-	return err
+	return claudeTidy()
 }
 
 func claudeDisconnect(h home) error {
@@ -212,21 +209,27 @@ func claudeDisconnect(h home) error {
 	return err
 }
 
-func codexState(h home) (link, error) {
+func codexPlugins() ([]plugin, error) {
 	said, err := run("", "codex", "plugin", "list", "--json")
+	if err != nil {
+		return nil, err
+	}
+	var held struct {
+		Installed []plugin `json:"installed"`
+	}
+	return held.Installed, json.Unmarshal([]byte(said), &held)
+}
+
+func codexState(h home) (link, error) {
+	plugins, err := codexPlugins()
 	if err != nil {
 		return unlinked, err
 	}
-	var plugins struct {
-		Installed []plugin `json:"installed"`
-	}
-	if err := json.Unmarshal([]byte(said), &plugins); err != nil {
-		return unlinked, err
-	}
-	if state := pluginLink(plugins.Installed); state != unlinked {
+	if state := pluginLink(plugins); state != unlinked {
 		return state, nil
 	}
-	if said, err = run("", "codex", "mcp", "list", "--json"); err != nil {
+	said, err := run("", "codex", "mcp", "list", "--json")
+	if err != nil {
 		return unlinked, err
 	}
 	var servers []struct {
@@ -256,6 +259,9 @@ func codexState(h home) (link, error) {
 }
 
 func codexConnect(h home) error {
+	if err := codexTidy(); err != nil {
+		return err
+	}
 	_, err := run("", "codex", append([]string{"mcp", "add", serverName, "--"}, h.serverFor("codex")...)...)
 	return err
 }
@@ -268,18 +274,33 @@ func codexDisconnect(h home) error {
 func ompPath() string { return inHome("PI_CODING_AGENT_DIR", ".omp", "agent", "mcp.json") }
 
 func ompState(h home) (link, error) {
+	plugins, err := ompPlugins()
+	if err != nil {
+		return unlinked, err
+	}
+	if len(plugins) > 0 {
+		return linkedByOAuth, nil
+	}
 	held, err := entryAt(ompPath(), "mcpServers", serverName)
 	return held.link(h), err
 }
 
 func ompConnect(h home) error {
+	if err := ompTidy(); err != nil {
+		return err
+	}
+	return ompEntry(h)
+}
+
+func ompEntry(h home) error {
 	command := h.serverFor("omp")
 	return editJSON(ompPath(), func(document *hujson.Value, indent string) error {
 		return putMember(document, indent, 1, struct {
-			Type    string   `json:"type"`
-			Command string   `json:"command"`
-			Args    []string `json:"args"`
-		}{"stdio", command[0], command[1:]}, "mcpServers", serverName)
+			Type    string            `json:"type"`
+			Command string            `json:"command"`
+			Args    []string          `json:"args"`
+			Env     map[string]string `json:"env"`
+		}{"stdio", command[0], command[1:], map[string]string{processVariable: "!echo $PPID"}}, "mcpServers", serverName)
 	})
 }
 
@@ -307,6 +328,9 @@ func opencodeState(h home) (link, error) {
 }
 
 func opencodeConnect(h home) error {
+	if err := opencodeTidy(); err != nil {
+		return err
+	}
 	_, err := run("", "opencode", append([]string{"mcp", "add", serverName, "--global", "--"}, h.serverFor("opencode")...)...)
 	return err
 }
@@ -487,19 +511,22 @@ func dropMember(path string, keys ...string) error {
 		for _, key := range keys[:len(keys)-1] {
 			object = object.Members[memberAt(object, key)].Value.Value.(*hujson.Object)
 		}
-		at := memberAt(object, keys[len(keys)-1])
-		gone := object.Members[at]
-		object.Members = slices.Delete(object.Members, at, at+1)
-		if last := at - 1; at == len(object.Members) && at > 0 && gone.Value.AfterExtra != nil && object.Members[last].Value.AfterExtra == nil {
-			object.Members[last].Value.AfterExtra = hujson.Extra{}
-		}
-		if note := bytes.TrimRight(gone.Name.BeforeExtra, " \t\n"); len(note) > 0 {
-			after := &object.AfterExtra
-			if at < len(object.Members) {
-				after = &object.Members[at].Name.BeforeExtra
-			}
-			*after = append(slices.Clone(note), *after...)
-		}
+		dropAt(object, memberAt(object, keys[len(keys)-1]))
 		return nil
 	})
+}
+
+func dropAt(object *hujson.Object, at int) {
+	gone := object.Members[at]
+	object.Members = slices.Delete(object.Members, at, at+1)
+	if last := at - 1; at == len(object.Members) && at > 0 && gone.Value.AfterExtra != nil && object.Members[last].Value.AfterExtra == nil {
+		object.Members[last].Value.AfterExtra = hujson.Extra{}
+	}
+	if note := bytes.TrimRight(gone.Name.BeforeExtra, " \t\n"); len(note) > 0 {
+		after := &object.AfterExtra
+		if at < len(object.Members) {
+			after = &object.Members[at].Name.BeforeExtra
+		}
+		*after = append(slices.Clone(note), *after...)
+	}
 }

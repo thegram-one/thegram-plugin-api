@@ -18,6 +18,7 @@ import (
 type wishes struct {
 	agents     []string
 	autoUpdate bool
+	hooks      bool
 }
 
 func terminal() bool {
@@ -32,6 +33,7 @@ func (h home) setup(args []string) error {
 	flags := flag.NewFlagSet("setup", flag.ContinueOnError)
 	list := flags.String("agents", "", say("연결할 에이전트 (쉼표로 구분, all, none)", "agents to connect (comma-separated, all or none)"))
 	auto := flags.String("auto-update", "", "on | off")
+	hooks := flags.String("hooks", "", "on | off")
 	flags.StringVar(&held.Server, "server", held.Server, say("Thegram 주소", "Thegram address"))
 	flags.StringVar(&held.Updates, "updates", held.Updates, say("업데이트 서버 주소", "update server address"))
 	if err := flags.Parse(args); errors.Is(err, flag.ErrHelp) {
@@ -39,8 +41,10 @@ func (h home) setup(args []string) error {
 	} else if err != nil {
 		return err
 	}
-	if *auto != "" && *auto != "on" && *auto != "off" {
-		return errors.New("--auto-update on | off")
+	for name, given := range map[string]string{"--auto-update": *auto, "--hooks": *hooks} {
+		if given != "" && given != "on" && given != "off" {
+			return errors.New(name + " on | off")
+		}
 	}
 	if !terminal() && (*list == "" || *auto == "") {
 		return errors.New(say("터미널이 아니면 --agents와 --auto-update를 함께 주세요", "without a terminal, give both --agents and --auto-update"))
@@ -53,7 +57,7 @@ func (h home) setup(args []string) error {
 	if err != nil {
 		return err
 	}
-	wanted := wishes{autoUpdate: *auto == "on" || *auto == "" && (first || held.AutoUpdate)}
+	wanted := wishes{autoUpdate: *auto == "on" || *auto == "" && (first || held.AutoUpdate), hooks: *hooks != "off"}
 	if *list != "" {
 		if wanted.agents, err = named(*list, present); err != nil {
 			return err
@@ -61,12 +65,17 @@ func (h home) setup(args []string) error {
 	} else if wanted.agents, err = chooseAgents(present, first); err != nil {
 		return err
 	}
+	if *hooks == "" && terminal() {
+		if err := chooseHooks(&wanted.hooks); err != nil {
+			return err
+		}
+	}
 	if *auto == "" {
 		if err := chooseUpdates(&wanted.autoUpdate); err != nil {
 			return err
 		}
 	}
-	held.AutoUpdate = wanted.autoUpdate
+	held.AutoUpdate, held.Hooks = wanted.autoUpdate, wanted.hooks
 	if err := h.place(); err != nil {
 		return err
 	}
@@ -99,12 +108,10 @@ func (f found) describe() string {
 	case f.link == linkedByKey:
 		return say("예전 방식의 API 키로 연결됨", "connected with an API key the earlier way")
 	case f.link == linkedByOAuth:
-		return say("로그인(OAuth)으로 연결됨. 그대로 둬요", "connected by sign-in (OAuth); left as it is")
+		return say("로그인(OAuth)으로 연결됨", "connected by sign-in (OAuth)")
 	}
 	return say("연결 안 됨", "not connected")
 }
-
-func (f found) offered() bool { return f.err == nil && f.link != linkedByOAuth }
 
 func named(list string, present []found) ([]string, error) {
 	var ids []string
@@ -113,7 +120,7 @@ func named(list string, present []found) ([]string, error) {
 		return ids, nil
 	case "all":
 		for _, each := range present {
-			if each.offered() {
+			if each.err == nil && each.link != linkedByOAuth {
 				ids = append(ids, each.id)
 			}
 		}
@@ -125,7 +132,7 @@ func named(list string, present []found) ([]string, error) {
 		switch {
 		case at < 0:
 			return nil, fmt.Errorf("%s: %s", id, say("이 컴퓨터에서 찾지 못했어요", "not found on this computer"))
-		case !present[at].offered():
+		case present[at].err != nil:
 			return nil, fmt.Errorf("%s: %s", id, present[at].describe())
 		}
 		ids = append(ids, id)
@@ -136,8 +143,12 @@ func named(list string, present []found) ([]string, error) {
 func chooseAgents(present []found, first bool) ([]string, error) {
 	var options []huh.Option[string]
 	for _, each := range present {
-		if each.offered() {
-			options = append(options, huh.NewOption(each.name, each.id).Selected(first || each.link != unlinked))
+		label, chosen := each.name, first || each.link != unlinked
+		if each.link == linkedByOAuth {
+			label, chosen = label+say(" (고르면 로그인 연결을 이 도구로 바꿔요)", " (choosing it replaces the sign-in connection)"), false
+		}
+		if each.err == nil {
+			options = append(options, huh.NewOption(label, each.id).Selected(chosen))
 		}
 	}
 	if len(options) == 0 {
@@ -156,6 +167,13 @@ func chooseUpdates(auto *bool) error {
 		Title(say("자동으로 업데이트할까요?", "Update automatically?")).
 		Description(say("에이전트를 시작할 때 새 버전을 확인하고, Thegram이 서명한 것만 설치해요.", "Checks for a new version when an agent starts and installs only what Thegram signed.")).
 		Affirmative(say("네", "Yes")).Negative(say("아니요", "No")).Value(auto).Run()
+}
+
+func chooseHooks(hooks *bool) error {
+	return huh.NewConfirm().
+		Title(say("에이전트가 일하는 모습을 Thegram에서 볼까요?", "See your agents at work in Thegram?")).
+		Description(say("일하는 중·기다리는 중·쉬는 중과 폴더 이름을 보여 주고, 끝낼 때 닫지 않은 할 일을 에이전트에게 알려 줘요. 명령, 파일 내용, 대화는 보내지 않아요.", "Shows working, waiting or idle with the folder's name, and reminds an agent that stops of a task it left open. Commands, file contents and conversations are not sent.")).
+		Affirmative(say("네", "Yes")).Negative(say("아니요", "No")).Value(hooks).Run()
 }
 
 func (h home) askKey(server string, replace bool) (string, error) {
@@ -252,12 +270,19 @@ func (h home) apply(present []found, wanted wishes) error {
 		case chosen && each.link != linked:
 			err = each.connect(h)
 		case !chosen && each.link == linked:
-			if err = each.disconnect(h); err == nil {
+			if err = errors.Join(each.leave(h), each.disconnect(h)); err == nil {
 				fmt.Printf("  - %s: %s\n", each.name, say("연결을 풀었어요", "disconnected"))
 				continue
 			}
 		case !chosen:
 			continue
+		}
+		if err == nil && each.hook != nil {
+			if wanted.hooks {
+				err = each.hook(h)
+			} else {
+				err = each.unhook(h)
+			}
 		}
 		if err != nil {
 			failed = append(failed, each.name)
@@ -266,6 +291,9 @@ func (h home) apply(present []found, wanted wishes) error {
 		}
 		done++
 		fmt.Printf("  ✓ %s\n", each.name)
+		if each.id == "codex" && wanted.hooks {
+			fmt.Println("    " + say("Codex는 새 훅을 한 번 승인해야 써요: Codex에서 /hooks", "Codex uses new hooks after you approve them once: /hooks in Codex"))
+		}
 	}
 	fmt.Println()
 	if done > 0 {
@@ -276,11 +304,26 @@ func (h home) apply(present []found, wanted wishes) error {
 	} else {
 		fmt.Println(say("자동 업데이트: 꺼짐. 직접 업데이트하기: ", "Automatic updates: off. Update yourself: ") + h.called() + " update")
 	}
+	fmt.Println(hooksLine(wanted.hooks))
 	fmt.Println(say("선택 바꾸기: ", "Change this later: ") + h.called() + " setup")
 	if len(failed) > 0 {
 		return fmt.Errorf("%s: %s", say("연결하지 못했어요", "could not connect"), strings.Join(failed, ", "))
 	}
 	return nil
+}
+
+func hooksLine(on bool) string {
+	if on {
+		return say("일하는 모습 보기: 켜짐", "Agents at work in Thegram: on")
+	}
+	return say("일하는 모습 보기: 꺼짐", "Agents at work in Thegram: off")
+}
+
+func (a agent) leave(h home) error {
+	if a.unhook == nil {
+		return nil
+	}
+	return a.unhook(h)
 }
 
 func (h home) called() string {
@@ -345,7 +388,12 @@ func (h home) status() error {
 	if state.Problem != "" {
 		auto += ", " + say("실패: ", "failed: ") + state.Problem
 	}
-	fmt.Printf("%s: %s\n\n", say("자동 업데이트", "Automatic updates"), auto)
+	fmt.Printf("%s: %s\n", say("자동 업데이트", "Automatic updates"), auto)
+	fmt.Print(hooksLine(held.Hooks))
+	if !held.Hooks {
+		fmt.Print(say(". 켜기: ", ". Turn it on: ") + h.called() + " setup")
+	}
+	fmt.Print("\n\n")
 	present, absent := findAgents(h)
 	show(present, absent)
 	return nil
@@ -360,7 +408,7 @@ func (h home) uninstall() error {
 		}
 		err := each.err
 		if err == nil {
-			err = each.disconnect(h)
+			err = errors.Join(each.leave(h), each.disconnect(h))
 		}
 		if err != nil {
 			failed = append(failed, each.name)
@@ -374,6 +422,9 @@ func (h home) uninstall() error {
 	}
 	if shortcut := h.shortcut(); h.ours(shortcut) {
 		_ = os.Remove(shortcut)
+	}
+	if err := os.RemoveAll(h.sockets()); err != nil {
+		return err
 	}
 	for _, path := range []string{h.key(), h.settings(), h.updates(), h.lock(), h.program(), filepath.Dir(h.program()), h.dir} {
 		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
