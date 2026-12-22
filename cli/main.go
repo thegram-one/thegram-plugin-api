@@ -36,6 +36,10 @@ func start(args []string) error {
 	if err != nil {
 		return err
 	}
+	if len(args) > 0 && args[0] == "hook" {
+		h.hook(os.Stdin, os.Stdout)
+		return nil
+	}
 	if err := h.useNewest(args); err != nil {
 		return err
 	}
@@ -48,6 +52,8 @@ func start(args []string) error {
 	switch command {
 	case "mcp":
 		return h.serveMCP(strings.Join(args, ""))
+	case "watch":
+		return h.serveWatch(strings.Join(args, ""), os.Stdin, os.Stdout)
 	case "setup":
 		return h.setup(args)
 	case "status":
@@ -106,7 +112,19 @@ func (h home) serveMCP(agent string) error {
 	signal.Ignore(syscall.SIGPIPE)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
-	return newRelay(chosen.Server, agent, h.readKey, os.Stdout).serve(ctx, os.Stdin)
+	r := newRelay(chosen.Server, agent, h.readKey, os.Stdout)
+	switch process := agentProcess(); {
+	case !chosen.Hooks:
+	case watchesItself(agent):
+		key, err := h.readKey()
+		if err != nil {
+			return err
+		}
+		r.session, r.outlived = sharedSession(agent, key, process), func() bool { return alive(process) }
+	default:
+		h.watch(r, agent, process)
+	}
+	return r.serve(ctx, os.Stdin)
 }
 
 var hello = fmt.Sprintf(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"thegram-cli","version":%q}}}`, release)

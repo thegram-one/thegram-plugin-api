@@ -22,6 +22,7 @@ type settings struct {
 	Server     string `json:"server"`
 	Updates    string `json:"updates"`
 	AutoUpdate bool   `json:"auto_update"`
+	Hooks      bool   `json:"hooks"`
 }
 
 type home struct {

@@ -1,0 +1,345 @@
+package main
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+	"unicode/utf8"
+)
+
+const (
+	beatEvery    = time.Minute
+	reportGap    = 2 * time.Second
+	thinkLimit   = 10 * time.Minute
+	toolLimit    = 2 * time.Hour
+	turnKept     = time.Minute
+	refusedPause = time.Hour
+	remindGap    = 15 * time.Minute
+	helpersMost  = 32
+	shownMost    = 80
+)
+
+const (
+	working = "working"
+	waiting = "waiting"
+	idle    = "idle"
+)
+
+type happening struct {
+	At      int64  `json:"at"`
+	Event   string `json:"hook_event_name"`
+	Source  string `json:"source,omitempty"`
+	Session string `json:"session_id,omitempty"`
+	Tool    string `json:"tool_name,omitempty"`
+	Place   string `json:"cwd,omitempty"`
+	Helper  string `json:"agent_id,omitempty"`
+	Kind    string `json:"agent_type,omitempty"`
+	Round   int    `json:"round,omitempty"`
+}
+
+func (e happening) asks() bool { return e.Event == "Stop" && e.Helper == "" }
+
+func (e happening) state() (state, what string) {
+	switch e.Event {
+	case "SessionStart":
+		if e.Source != "compact" {
+			return idle, ""
+		}
+	case "Stop", "StopFailure", "Interrupt":
+		return idle, ""
+	case "UserPromptSubmit", "PostToolUse", "PostToolUseFailure":
+		return working, "thinking"
+	case "PermissionRequest":
+		return waiting, "approval"
+	case "PreToolUse":
+		return toolWord(e.Tool)
+	}
+	return "", ""
+}
+
+func toolWord(tool string) (state, what string) {
+	name := strings.ToLower(tool)
+	switch {
+	case slices.Contains([]string{"askuserquestion", "request_user_input", "ask", "question"}, name):
+		return waiting, "question"
+	case name == "exitplanmode":
+		return waiting, "approval"
+	case strings.HasPrefix(name, "mcp__thegram"):
+		return working, "thegram"
+	case slices.Contains([]string{"bash", "powershell", "shell", "exec_command", "monitor", "eval"}, name):
+		return working, "command"
+	case slices.Contains([]string{"edit", "write", "multiedit", "notebookedit", "apply_patch", "ast_edit"}, name):
+		return working, "edit"
+	case slices.Contains([]string{"read", "grep", "glob", "find", "ls", "lsp"}, name):
+		return working, "read"
+	case strings.HasPrefix(name, "web"):
+		return working, "web"
+	case slices.Contains([]string{"task", "agent", "spawn_agent"}, name):
+		return working, "helper"
+	}
+	return working, "tool"
+}
+
+func placeOf(dir string) string {
+	if user, err := os.UserHomeDir(); dir == "" || err == nil && filepath.Clean(dir) == filepath.Clean(user) {
+		return ""
+	}
+	return shown(strings.Trim(filepath.Base(dir), "./"))
+}
+
+func shown(text string) string {
+	for len(text) > shownMost {
+		_, last := utf8.DecodeLastRuneInString(text)
+		text = text[:len(text)-last]
+	}
+	return text
+}
+
+type helper struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	State string `json:"state"`
+	What  string `json:"what,omitempty"`
+}
+
+type report struct {
+	State   string   `json:"state"`
+	What    string   `json:"what,omitempty"`
+	Place   string   `json:"place,omitempty"`
+	Helpers []helper `json:"helpers,omitempty"`
+}
+
+func (r report) same(other report) bool {
+	return r.State == other.State && r.What == other.What && r.Place == other.Place && slices.Equal(r.Helpers, other.Helpers)
+}
+
+type heldTask struct {
+	Ref   string `json:"ref"`
+	Title string `json:"title"`
+}
+
+type answered struct {
+	Mine bool       `json:"mine"`
+	Held []heldTask `json:"held"`
+}
+
+type refusedReport struct{ code int }
+
+func (r refusedReport) Error() string {
+	return "the server does not take reports: " + strconv.Itoa(r.code)
+}
+
+type turn struct {
+	at    int64
+	heard time.Time
+	state string
+	what  string
+	place string
+	tool  bool
+}
+
+func (t *turn) rank() int { return slices.Index([]string{idle, working, waiting}, t.state) }
+
+type stopping struct {
+	happening happening
+	answer    chan []heldTask
+}
+
+type activity struct {
+	send  func(context.Context, report) ([]heldTask, error)
+	stops chan stopping
+	wake  chan struct{}
+
+	mu      sync.Mutex
+	turns   map[string]*turn
+	helpers []helper
+}
+
+func newActivity(send func(context.Context, report) ([]heldTask, error)) *activity {
+	return &activity{send: send, stops: make(chan stopping), wake: make(chan struct{}, 1), turns: map[string]*turn{}}
+}
+
+func (a *activity) start() (stop func()) {
+	ctx, cancel := context.WithCancel(context.Background())
+	var running sync.WaitGroup
+	running.Go(func() { a.run(ctx) })
+	return func() {
+		cancel()
+		running.Wait()
+	}
+}
+
+func (a *activity) take(heard happening) []heldTask {
+	if !heard.asks() {
+		a.hear(heard)
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), askLimit)
+	defer cancel()
+	return a.stop(ctx, heard)
+}
+
+func (a *activity) forget() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	clear(a.turns)
+	a.helpers = nil
+}
+
+func (a *activity) hear(heard happening) {
+	a.mu.Lock()
+	if heard.Helper != "" {
+		a.applyHelper(heard)
+	} else {
+		a.apply(heard)
+	}
+	a.mu.Unlock()
+	select {
+	case a.wake <- struct{}{}:
+	default:
+	}
+}
+
+func (a *activity) apply(heard happening) {
+	state, what := heard.state()
+	held := a.turns[heard.Session]
+	if state == "" || held != nil && heard.At < held.at {
+		return
+	}
+	next := &turn{at: heard.At, heard: time.Now(), state: state, what: what, place: placeOf(heard.Place), tool: heard.Event == "PreToolUse"}
+	if next.place == "" && held != nil {
+		next.place = held.place
+	}
+	a.turns[heard.Session] = next
+}
+
+func (a *activity) applyHelper(heard happening) {
+	at := slices.IndexFunc(a.helpers, func(each helper) bool { return each.ID == heard.Helper })
+	if heard.Event == "SubagentStop" {
+		if at >= 0 {
+			a.helpers = slices.Concat(a.helpers[:at], a.helpers[at+1:])
+		}
+		return
+	}
+	if heard.Event == "SubagentStart" {
+		if len(a.turns) == 0 {
+			a.turns[heard.Session] = &turn{heard: time.Now(), state: working, what: "helper", place: placeOf(heard.Place), tool: true}
+		}
+		if at < 0 && len(a.helpers) < helpersMost {
+			a.helpers = append(slices.Clone(a.helpers), helper{ID: heard.Helper, Name: shown(heard.Kind), State: working})
+		}
+		return
+	}
+	if state, what := heard.state(); at >= 0 && state != "" && state != idle {
+		a.helpers = slices.Clone(a.helpers)
+		a.helpers[at].State, a.helpers[at].What = state, what
+	}
+}
+
+func (a *activity) current() (report, bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	var first *turn
+	for _, each := range a.turns {
+		limit := thinkLimit
+		if each.tool || len(a.helpers) > 0 {
+			limit = toolLimit
+		}
+		if each.state == working && time.Since(each.heard) > limit {
+			each.state, each.what, a.helpers = idle, "", nil
+		}
+		if first == nil || each.rank() > first.rank() || each.rank() == first.rank() && each.heard.After(first.heard) {
+			first = each
+		}
+	}
+	for session, each := range a.turns {
+		if each != first && each.state == idle && time.Since(each.heard) > turnKept {
+			delete(a.turns, session)
+		}
+	}
+	if first == nil {
+		return report{}, false
+	}
+	return report{first.state, first.what, first.place, a.helpers}, true
+}
+
+func (a *activity) run(ctx context.Context) {
+	beat := time.NewTicker(beatEvery)
+	defer beat.Stop()
+	var last report
+	var sentAt, pausedUntil time.Time
+	var later <-chan time.Time
+	reminded := map[string]time.Time{}
+	tell := func(told report) []heldTask {
+		if time.Now().Before(pausedUntil) {
+			return nil
+		}
+		held, err := a.send(ctx, told)
+		sentAt, last = time.Now(), told
+		if _, is := err.(refusedReport); is {
+			pausedUntil = time.Now().Add(refusedPause)
+		}
+		return held
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case stop := <-a.stops:
+			told, started := a.current()
+			if !started {
+				told.State = working
+			}
+			held := slices.DeleteFunc(tell(told), func(each heldTask) bool { return time.Since(reminded[each.Ref]) < remindGap })
+			for _, each := range held {
+				reminded[each.Ref] = time.Now()
+			}
+			if len(held) == 0 {
+				a.hear(stop.happening)
+			}
+			stop.answer <- held
+		case <-beat.C:
+			if told, started := a.current(); started {
+				tell(told)
+			}
+		case <-a.wake:
+			told, started := a.current()
+			if !started || told.same(last) {
+				continue
+			}
+			if wait := reportGap - time.Since(sentAt); told.State == last.State && wait > 0 {
+				if later == nil {
+					later = time.After(wait)
+				}
+				continue
+			}
+			tell(told)
+		case <-later:
+			later = nil
+			if told, started := a.current(); started && !told.same(last) {
+				tell(told)
+			}
+		}
+	}
+}
+
+func (a *activity) stop(ctx context.Context, heard happening) []heldTask {
+	asked := stopping{heard, make(chan []heldTask, 1)}
+	select {
+	case a.stops <- asked:
+	case <-ctx.Done():
+		a.hear(heard)
+		return nil
+	}
+	select {
+	case held := <-asked.answer:
+		return held
+	case <-ctx.Done():
+		return nil
+	}
+}

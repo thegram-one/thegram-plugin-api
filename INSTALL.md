@@ -56,7 +56,7 @@ For later sessions they add `export THEGRAM_API_KEY=…` to their own profile th
 
 ## 3. Way 1: connect with the Thegram CLI
 
-It finds the coding agents on the computer, connects the chosen ones and keeps itself up to date. An agent that is connected by sign-in (OAuth) is left as it is. What it does and sends: [cli/README.md](cli/README.md).
+It finds the coding agents on the computer, connects the chosen ones and keeps itself up to date. An agent that is connected by sign-in (OAuth) is left as it is unless it is named in `--agents`. It adds hooks that show the agent at work in Thegram: tell the person, and pass `--hooks off` if they do not want them. What it does and sends: [cli/README.md](cli/README.md).
 
 Ask the person which agents to connect and whether the CLI may update itself, then run this with the key in the environment (section 2) and their answers:
 
@@ -77,7 +77,7 @@ With neither:
 curl -fsSL https://ota.thegram.one/cli/install.sh | sh -s -- --agents claude,codex --auto-update on
 ```
 
-`--agents` takes `claude`, `codex`, `omp`, `opencode`, `pi`, `hermes` or `all`; `--auto-update` takes `on` or `off`. The person can also run `thegram setup` in their own terminal: it asks for the key at a masked prompt and lets them choose.
+`--agents` takes `claude`, `codex`, `omp`, `opencode`, `pi`, `hermes` or `all`; `--auto-update` and `--hooks` take `on` or `off`. The person can also run `thegram setup` in their own terminal: it asks for the key at a masked prompt and lets them choose.
 
 The CLI keeps the key itself, so `THEGRAM_API_KEY` is not needed afterwards. `~/.thegram/bin/thegram status` shows what is connected. Go on to section 6.
 

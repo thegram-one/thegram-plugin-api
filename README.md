@@ -44,7 +44,7 @@ thegram setup
 
 With Node.js instead: `npx thegram`. On a server with neither: `curl -fsSL https://ota.thegram.one/cli/install.sh | sh`. The programs are also in the [releases](https://github.com/thegram-one/thegram-plugin-api/releases).
 
-It finds Claude Code, Codex, OMP, OpenCode, Pi and Hermes, asks for the key once, and lets you choose which of them to connect and whether it updates itself. The key is kept in one file that only you can read. A connection by sign-in (OAuth) is left as it is, and an earlier API-key connection, the `thegram-api` plugin included, is replaced. [cli/README.md](cli/README.md) says what it changes, what it sends and how to remove it.
+It finds Claude Code, Codex, OMP, OpenCode, Pi and Hermes, asks for the key once, and lets you choose which of them to connect and whether it updates itself. The key is kept in one file that only you can read. A connection by sign-in (OAuth) is left as it is, and an earlier API-key connection, the `thegram-api` plugin included, is replaced. It can also show your agents at work in Thegram through hooks, which you may leave out. [cli/README.md](cli/README.md) says what it changes, what it sends and how to remove it.
 
 ### Way 2: one host at a time
 

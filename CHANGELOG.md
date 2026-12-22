@@ -1,5 +1,12 @@
 # Changelog
 
+## Thegram CLI 0.3.0 — 2026-12-22
+
+- New: see your agents at work in Thegram. `thegram setup` adds hooks to Claude Code, Codex, OMP, OpenCode and Pi that report working, waiting or idle, the kind of work in one word, the folder's name and the subagents. Commands, file contents and conversations are not sent. `--hooks off` leaves them out, and `thegram uninstall` removes them.
+- New: an agent that stops while it still holds a task in Thegram is reminded once to close it or hand it back, and Claude Code and Codex are told at the start how work is done with Thegram. No instruction file is needed.
+- `thegram setup` clears earlier Thegram plugins and marketplaces of an agent it connects. A connection by sign-in (OAuth) is replaced only when you choose that agent by name.
+- An installed 0.2.0 that updates itself keeps working as before; run `thegram setup` once to turn the hooks on.
+
 ## Guides — 2026-12-22
 
 - README and `INSTALL.md` present the Thegram CLI and connecting one host by hand as two equal ways, and an agent lets the person choose.
