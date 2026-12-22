@@ -1,0 +1,32 @@
+name: cli
+
+on:
+  push:
+    branches: [main]
+    paths: ['cli/**', '.github/workflows/cli.yml']
+  pull_request:
+    paths: ['cli/**', '.github/workflows/cli.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: cli
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: ./build.sh
+      - run: test "$("dist/$(go env GOOS)-$(go env GOARCH)/thegram" version)" = "$(cat VERSION)"
