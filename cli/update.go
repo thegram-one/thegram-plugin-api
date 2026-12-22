@@ -125,7 +125,8 @@ func (h home) advance(ctx context.Context, state *updateState) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if held != state.Program {
+	placed := held != state.Program
+	if placed {
 		state.Sequence, state.ETag = 0, ""
 	}
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, origin+"/v1/ota/manifest?platform="+platform+"&channel="+channel+"&shell=1", nil)
@@ -155,7 +156,7 @@ func (h home) advance(ctx context.Context, state *updateState) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if next.Sequence <= state.Sequence {
+	if next.Sequence <= state.Sequence || placed && compareVersions(next.Version, release) < 0 {
 		return "", nil
 	}
 	file, offered := next.Files[target()]

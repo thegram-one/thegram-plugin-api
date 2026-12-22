@@ -1,0 +1,83 @@
+package main
+
+import (
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"slices"
+	"strings"
+	"syscall"
+)
+
+func versionOf(text string) ([]int, bool) {
+	parts := make([]int, 3)
+	_, err := fmt.Sscanf(text, "%d.%d.%d", &parts[0], &parts[1], &parts[2])
+	return parts, err == nil
+}
+
+func compareVersions(one, other string) int {
+	left, known := versionOf(one)
+	right, alsoKnown := versionOf(other)
+	if !known || !alsoKnown {
+		return 0
+	}
+	return slices.Compare(left, right)
+}
+
+func ownProgram() (string, error) {
+	own, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	return filepath.EvalSymlinks(own)
+}
+
+func (h home) useNewest(args []string) error {
+	own, err := ownProgram()
+	if err != nil {
+		return err
+	}
+	held, err := filepath.EvalSymlinks(h.program())
+	if err != nil || held == own || !h.installed() {
+		return nil
+	}
+	said, err := exec.Command(held, "version").Output()
+	if err != nil {
+		return h.copyProgram(own)
+	}
+	switch compareVersions(strings.TrimSpace(string(said)), release) {
+	case 1:
+		return syscall.Exec(held, append([]string{held}, args...), os.Environ())
+	case -1:
+		return h.copyProgram(own)
+	}
+	return nil
+}
+
+func (h home) copyProgram(from string) error {
+	raw, err := os.ReadFile(from)
+	if err != nil {
+		return err
+	}
+	return writeFile(h.program(), raw, 0o755)
+}
+
+func packageRemoval() string {
+	path, err := exec.LookPath("thegram")
+	if err != nil {
+		return ""
+	}
+	if path, err = filepath.EvalSymlinks(path); err != nil {
+		return ""
+	}
+	switch {
+	case strings.Contains(path, "/_npx/"):
+		return ""
+	case strings.Contains(path, "/node_modules/"):
+		return "npm uninstall -g thegram"
+	case strings.Contains(path, "/Cellar/"):
+		return "brew uninstall thegram"
+	}
+	return ""
+}

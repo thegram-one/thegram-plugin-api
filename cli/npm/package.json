@@ -1,0 +1,19 @@
+{
+  "name": "thegram",
+  "version": "0.0.0",
+  "description": "Connect Claude Code, Codex, OMP, OpenCode, Pi and Hermes to Thegram with one API key",
+  "keywords": ["thegram", "mcp", "claude-code", "codex", "opencode", "coding-agent", "memory"],
+  "homepage": "https://thegram.one",
+  "bugs": "https://github.com/thegram-one/thegram-plugin-api/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thegram-one/thegram-plugin-api.git",
+    "directory": "cli"
+  },
+  "license": "Apache-2.0",
+  "bin": { "thegram": "thegram.js" },
+  "files": ["darwin-amd64", "darwin-arm64", "linux-amd64", "linux-arm64", "NOTICE"],
+  "os": ["darwin", "linux"],
+  "cpu": ["arm64", "x64"],
+  "engines": { "node": ">=18" }
+}
