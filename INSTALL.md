@@ -15,12 +15,20 @@ Thegram has two ways in. Choose by what you are.
 | ChatGPT | Official plugin, sign in: https://thegram.one/install/chatgpt.md |
 | Codex with a browser | Official plugin, sign in: `codex plugin marketplace add thegram-one/thegram-plugin-codex`, `codex plugin add thegram-cloud@thegram-cloud`, then `codex mcp login thegram` (OAuth; no API key). Details: https://github.com/thegram-one/thegram-plugin-codex |
 | Gemini (the Gemini app) | Custom app, sign in; no API key, client ID or secret. The person opens https://gemini.google.com/customize/connectors, chooses **Create custom app**, enters `https://vault.thegram.one/mcp` as the MCP server URL with the client ID and secret left empty, connects, signs in to Thegram and authorizes. Details: https://thegram.one/install/#gemini |
-| OMP, OpenCode, Pi or Hermes on macOS or Linux. Also Claude Code or Codex on a machine with no browser. | **Continue here: the Thegram CLI, sections 1 to 3.** One API key connects all of them. |
-| Anything else: Cursor, Grok, Muse or any other coding agent, assistant or service, and every agent on Windows. | **Continue here: scoped API key by hand, sections 1, 2 and 4.** |
+| Anything else: OpenCode, OMP, Pi, Hermes, Cursor, Grok, Muse or any other coding agent, assistant or service. Also Claude Code or Codex on a machine with no browser. | **Continue here: scoped API key.** |
 
 On the official-plugin route stop and follow that README. Do not add this route beside it: two registrations of the `thegram` server give you two copies of the same tools.
 
 This route has no OAuth client ID, client secret, redirect URL or app registration. Do not look for one, ask the person for one or invent one. A connector form that only offers those fields and no header, API key or Bearer token field cannot use this route: tell the person which host it is and that it needs the official plugin or a host that accepts a header.
+
+The API key route has two ways. Tell the person about both and let them choose; without an answer, take way 2.
+
+| | Way 1: the Thegram CLI, section 3 | Way 2: by hand, section 4 |
+| --- | --- | --- |
+| Connects | every agent the person picks on this computer, at once | only you |
+| Works with | Claude Code, Codex, OMP, OpenCode, Pi and Hermes, on macOS and Linux | every host that takes a header, on Windows too |
+| API key | one for all of them, with the same permissions | one per agent |
+| Installs | a small program that can update itself | no program |
 
 ## 1. Ask the person for an API key
 
@@ -28,7 +36,7 @@ The person has only sent you this link, so they have no key for you yet: ask for
 
 Ask them to open https://vault.thegram.one/, sign in, go to **Settings → Connect AI** and create an API key for you:
 
-- Name it for the computer (for example `My laptop`): the Thegram CLI connects every agent on it with this one key. By hand, name it for you, one key per agent or service.
+- Way 1: name it for the computer (for example `My laptop`). Way 2: name it for you (for example `OpenCode on my laptop`), one key per agent or service.
 - Give it only the vaults you need and the least permission. Read access unless you must write.
 - The secret is shown once, so they copy it then.
 
@@ -46,7 +54,7 @@ read -rs THEGRAM_API_KEY && export THEGRAM_API_KEY
 
 For later sessions they add `export THEGRAM_API_KEY=…` to their own profile themselves. The commands below pass the name of the variable, never its value.
 
-## 3. Connect with the Thegram CLI
+## 3. Way 1: connect with the Thegram CLI
 
 It finds the coding agents on the computer, connects the chosen ones and keeps itself up to date. An agent that is connected by sign-in (OAuth) is left as it is. What it does and sends: [cli/README.md](cli/README.md).
 
@@ -73,11 +81,11 @@ curl -fsSL https://ota.thegram.one/cli/install.sh | sh -s -- --agents claude,cod
 
 The CLI keeps the key itself, so `THEGRAM_API_KEY` is not needed afterwards. `~/.thegram/bin/thegram status` shows what is connected. Go on to section 6.
 
-## 4. Connect by hand
+## 4. Way 2: connect by hand
 
 Every host uses one endpoint, `https://vault.thegram.one/mcp` (Streamable HTTP), and sends the key as `Authorization: Bearer <key>`. Run the block for the host you are. Remove an old manually added `thegram` server first and keep unrelated servers and plugins.
 
-### Claude Code with no browser, on Windows
+### Claude Code with no browser
 
 ```sh
 claude mcp remove --scope user thegram >/dev/null 2>&1 || true
@@ -87,7 +95,7 @@ claude plugin install thegram-api@thegram-api
 
 Then the person runs `/plugin configure thegram-api@thegram-api` in Claude Code and enters the key at the masked prompt; Claude Code keeps it in the system credential store. Never pass it with `--config`. Do not install the OAuth plugin `thegram-cloud` beside it.
 
-### Codex with no browser, on Windows
+### Codex with no browser
 
 ```sh
 codex mcp remove thegram >/dev/null 2>&1 || true

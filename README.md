@@ -31,7 +31,11 @@ The Thegram CLI connects every coding agent on a computer with one key. By hand,
 
 ## 2. Connect the host
 
-### macOS and Linux: the Thegram CLI
+There are two ways. Pick the one that suits you.
+
+### Way 1: all at once with the Thegram CLI
+
+For Claude Code, Codex, OMP, OpenCode, Pi and Hermes on macOS and Linux.
 
 ```sh
 brew install thegram-one/tap/thegram
@@ -42,9 +46,11 @@ With Node.js instead: `npx thegram`. On a server with neither: `curl -fsSL https
 
 It finds Claude Code, Codex, OMP, OpenCode, Pi and Hermes, asks for the key once, and lets you choose which of them to connect and whether it updates itself. The key is kept in one file that only you can read. A connection by sign-in (OAuth) is left as it is, and an earlier API-key connection, the `thegram-api` plugin included, is replaced. [cli/README.md](cli/README.md) says what it changes, what it sends and how to remove it.
 
-The sections below connect one host by hand: on Windows, for other hosts, or if you do not want the CLI. Every host uses one endpoint, `https://vault.thegram.one/mcp` (Streamable HTTP), and sends the key as `Authorization: Bearer <key>`.
+### Way 2: one host at a time
 
-### Claude Code
+No program is installed, and it also works on Windows and with other hosts. Run the block for your host. Every host uses one endpoint, `https://vault.thegram.one/mcp` (Streamable HTTP), and sends the key as `Authorization: Bearer <key>`.
+
+#### Claude Code
 
 ```sh
 claude plugin marketplace add thegram-one/thegram-plugin-api
@@ -53,7 +59,7 @@ claude plugin install thegram-api@thegram-api
 
 The install reports that one required option is not set. In Claude Code run `/plugin configure thegram-api@thegram-api` and enter the key at the masked prompt; Claude Code keeps it in the system credential store, not in this plugin's files. Do not pass it with `--config api_key=...` on the command line, which puts it in your shell history. To replace the key later, run the same command, or open `/plugin`, select **thegram-api** on the **Installed** tab and choose **Configure options**. The skill appears as `/thegram-api:thegram-cloud`. Do not install the OAuth plugin `thegram-cloud` beside it.
 
-### Codex
+#### Codex
 
 Store the key as `THEGRAM_API_KEY` in your own shell profile or secret manager, then:
 
@@ -64,21 +70,21 @@ codex mcp add thegram --url https://vault.thegram.one/mcp --bearer-token-env-var
 
 The command passes the name of the variable, not its value; Codex reads the key when it runs. Do not install the OAuth plugin `thegram-cloud` from `thegram-plugin-codex`, which registers a second `thegram` server.
 
-### OpenCode
+#### OpenCode
 
 ```sh
 opencode mcp add thegram --url https://vault.thegram.one/mcp --header 'Authorization=Bearer {env:THEGRAM_API_KEY}'
 ```
 
-### OMP
+#### OMP
 
 OMP has no add command. In a session open its MCP settings (`/mcp`) and add an HTTP server named `thegram` with URL `https://vault.thegram.one/mcp` and the header `Authorization: Bearer ${THEGRAM_API_KEY}`.
 
-### Skill
+#### Skill
 
 Codex, OpenCode and OMP need no skill file. The server sends the skill to every connection: its instructions send the agent to `vault_skill` for the task loop (`skills/thegram-cloud/WORK.md`) and the other skill files they name. Do not copy `skills/thegram-cloud/` into the host's skills directory, because a copy goes stale when the server's skill changes; if you copied it earlier, delete it. On Claude Code the plugin carries its own copy (`SKILL.md` and `WORK.md`), which the server's `skill-copies.sh` keeps identical to the server's.
 
-### Other MCP clients and backend services
+#### Other MCP clients and backend services
 
 | Setting | Value |
 | --- | --- |
