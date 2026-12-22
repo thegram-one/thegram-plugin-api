@@ -32,6 +32,13 @@ func openHome() (home, error) {
 	if dir := os.Getenv("THEGRAM_HOME"); dir != "" {
 		return home{dir}, nil
 	}
+	if own, err := os.Executable(); err == nil {
+		if own, err = filepath.EvalSymlinks(own); err == nil && filepath.Base(filepath.Dir(own)) == "bin" {
+			if beside := (home{filepath.Dir(filepath.Dir(own))}); beside.installed() {
+				return beside, nil
+			}
+		}
+	}
 	user, err := os.UserHomeDir()
 	if err != nil {
 		return home{}, err

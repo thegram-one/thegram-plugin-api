@@ -100,6 +100,7 @@ func (h home) serveMCP(agent string) error {
 		return err
 	}
 	h.updateBehind()
+	signal.Ignore(syscall.SIGPIPE)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	return newRelay(chosen.Server, agent, h.readKey, os.Stdout).serve(ctx, os.Stdin)
