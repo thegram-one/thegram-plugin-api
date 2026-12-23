@@ -127,9 +127,11 @@ func TestAPersonIsAnsweredAtOnceAndToldWhatCameOfIt(t *testing.T) {
 	})
 	synctest.Test(t, func(t *testing.T) {
 		a := newActivity(nil)
-		a.lend([]note{said("c2")})
+		takenBack := asking("c3")
+		takenBack.Thread = ""
+		a.lend([]note{said("c2"), takenBack})
 		if got := a.owes(true); got != "" {
-			t.Errorf("another agent is owed an answer: %s", got)
+			t.Errorf("another agent, or a word without a thread, is owed an answer: %s", got)
 		}
 	})
 }

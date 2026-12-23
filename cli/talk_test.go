@@ -221,6 +221,9 @@ func TestTheWordsSayWhoseTheyAreAndHowToAnswer(t *testing.T) {
 	if told := talkText([]note{request}); !strings.HasSuffix(told, "\n  Do it now.") {
 		t.Errorf("the server's own words are not the last ones: %s", told)
 	}
+	if told := talkText([]note{{ID: "c4", Path: "@mounts/v/Plan.gram", Ref: "@mounts/v/Plan.gram#t1", By: "Roy, a person", Person: true, Request: true, Text: "Roy took this task back"}}); !strings.Contains(told, "took this task back") || strings.Contains(told, "To answer") {
+		t.Errorf("a word without a thread: %s", told)
+	}
 	if talkText(nil) != "" {
 		t.Error("no words are still words")
 	}

@@ -56,7 +56,10 @@ func (n note) String() string {
 	if n.Called {
 		called = ", calling you"
 	}
-	text := fmt.Sprintf("- %s, %s%s, on %s:\n  %q\n  To answer: vault_change %s", n.By, n.kind(), called, place, n.Text, n.reply("a-"))
+	text := fmt.Sprintf("- %s, %s%s, on %s:\n  %q", n.By, n.kind(), called, place, n.Text)
+	if n.Thread != "" {
+		text += "\n  To answer: vault_change " + n.reply("a-")
+	}
 	if n.Do != "" {
 		text += "\n  " + n.Do
 	}
