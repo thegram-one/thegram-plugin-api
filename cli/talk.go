@@ -100,7 +100,9 @@ func (a *activity) absorb(said answered, sent []string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.handed = slices.DeleteFunc(a.handed, func(id string) bool { return slices.Contains(sent, id) })
-	a.notes = slices.DeleteFunc(said.Notes, func(each note) bool { return slices.Contains(a.handed, each.ID) })
+	a.notes = slices.DeleteFunc(said.Notes, func(each note) bool {
+		return slices.Contains(a.handed, each.ID) || slices.Contains(a.passing, each.ID)
+	})
 	a.every = beatEvery
 	if said.Every > 0 {
 		a.every = min(max(time.Duration(said.Every)*time.Second, soonest), beatEvery)
@@ -130,7 +132,7 @@ func (a *activity) hold() answered {
 	a.mu.Lock()
 	first, held := asked(a.notes), time.Now().Before(a.holds)
 	if first {
-		a.holds = time.Now().Add(holdLimit)
+		a.holds = time.Now().Add(a.step)
 	}
 	a.mu.Unlock()
 	if first {

@@ -20,7 +20,10 @@ func (r *relay) follow() {
 }
 
 func (a *activity) tellIn(body []byte) []byte {
-	said := a.take(happening{At: time.Now().UnixMicro(), Event: "PostToolUse", Takes: true})
+	return a.putIn(a.take(happening{At: time.Now().UnixMicro(), Event: "PostToolUse", Takes: true}), body)
+}
+
+func (a *activity) putIn(said answered, body []byte) []byte {
 	text := stopText(said)
 	if text == "" {
 		return body

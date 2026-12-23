@@ -229,7 +229,7 @@ func ownChore(dir string) bool {
 func codexHooks() string { return inHome("CODEX_HOME", ".codex", "hooks.json") }
 
 func codexHook(h home) error {
-	return h.putHooks(codexHooks(), append(slices.Clone(sharedEvents), "Interrupt"), steering{})
+	return h.putHooks(codexHooks(), append(slices.Clone(sharedEvents), "Interrupt"), steering{holds: true})
 }
 
 func codexUnhook(h home) error { return h.dropHooks(codexHooks()) }

@@ -38,6 +38,9 @@ type messageParams struct {
 	Meta      struct {
 		Version string `json:"io.modelcontextprotocol/protocolVersion"`
 		Session string `json:"sessionId"`
+		Turn    struct {
+			Trigger string `json:"turn_trigger"`
+		} `json:"x-codex-turn-metadata"`
 	} `json:"_meta"`
 }
 
@@ -50,7 +53,9 @@ type relay struct {
 	out     io.Writer
 
 	session string
-	serves  func(session string)
+	alone   bool
+	serves  func(session string, once bool)
+	tells   func(body []byte) []byte
 	closing func()
 
 	outlived func() bool
@@ -164,12 +169,16 @@ func (r *relay) accept(ctx context.Context, running *sync.WaitGroup, line []byte
 		}
 		return
 	}
+	if r.alone && sent.Method == "server/discover" {
+		r.fail(sent.ID, codeNoMethod, "Method not found")
+		return
+	}
 	if sent.Method == "initialize" {
 		r.answer(ctx, sent, params, line)
 		return
 	}
 	if params.Meta.Session != "" && r.serves != nil {
-		r.serves(params.Meta.Session)
+		r.serves(params.Meta.Session, params.Meta.Turn.Trigger == runsOnce)
 	}
 	call, cancel := context.WithCancel(ctx)
 	r.mu.Lock()
@@ -246,6 +255,9 @@ func (r *relay) answer(ctx context.Context, sent message, params messageParams, 
 	stored = !refusedCall(body)
 	if r.followed != nil && sent.Method == toolCall {
 		body = r.followed.tellIn(body)
+	}
+	if r.tells != nil && sent.Method == toolCall {
+		body = r.tells(body)
 	}
 	r.write(body)
 }

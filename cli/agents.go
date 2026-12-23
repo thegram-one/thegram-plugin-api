@@ -258,7 +258,7 @@ func claudeDisconnect(h home) error {
 }
 
 func codexPlugins() ([]plugin, error) {
-	said, err := run("", "codex", "plugin", "list", "--json")
+	said, err := run("", "codex", append([]string{"plugin", "list", "--json"}, onlyLocalPlugins...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -310,7 +310,11 @@ func codexConnect(h home) error {
 	if err := codexTidy(); err != nil {
 		return err
 	}
-	_, err := run("", "codex", append([]string{"mcp", "add", serverName, "--"}, h.serverFor("codex")...)...)
+	command := []string{"mcp", "add", serverName}
+	if dir := os.Getenv("CODEX_HOME"); dir != "" {
+		command = append(command, "--env", "CODEX_HOME="+dir)
+	}
+	_, err := run("", "codex", append(append(command, "--"), h.serverFor("codex")...)...)
 	return err
 }
 

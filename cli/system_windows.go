@@ -63,6 +63,17 @@ func lookUp(process int) (parent int, started string) {
 	return parent, started
 }
 
+func programOf(process int) string {
+	path := make([]uint16, windows.MAX_LONG_PATH)
+	size := uint32(len(path))
+	if open(process, windows.PROCESS_QUERY_LIMITED_INFORMATION, func(held windows.Handle) error {
+		return windows.QueryFullProcessImageName(held, 0, &path[0], &size)
+	}) != nil {
+		return ""
+	}
+	return windows.UTF16ToString(path[:size])
+}
+
 func become(program string, args []string) error {
 	signal.Ignore(os.Interrupt)
 	command := exec.Command(program, args...)

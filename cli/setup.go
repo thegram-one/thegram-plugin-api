@@ -292,6 +292,9 @@ func (h home) apply(present []found, wanted wishes) error {
 		case !chosen:
 			continue
 		}
+		if err == nil && each.id == "codex" {
+			err = codexAllow()
+		}
 		if err == nil && each.hook != nil {
 			if wanted.hooks {
 				err = each.hook(h)
@@ -307,7 +310,8 @@ func (h home) apply(present []found, wanted wishes) error {
 		done++
 		fmt.Printf("  ✓ %s\n", each.name)
 		if each.id == "codex" && wanted.hooks {
-			fmt.Println("    " + say("Codex는 새 훅을 한 번 승인해야 써요: Codex에서 /hooks", "Codex uses new hooks after you approve them once: /hooks in Codex"))
+			fmt.Println("    " + say("Codex를 다음에 열면 \"Hooks need review\"라고 물어요. \"Trust all and continue\"를 고르면 돼요. 창이 안 나오면 Codex에서 /hooks", "The next time you open Codex it says \"Hooks need review\": choose \"Trust all and continue\". If it does not ask, type /hooks in Codex"))
+			fmt.Println("    " + say("고르기 전에는 Thegram을 쓸 때만 일하는 모습이 보이고, 댓글이 늦게 전해질 수 있어요.", "Until then Thegram sees it at work only while it uses Thegram, and comments can reach it late."))
 		}
 	}
 	fmt.Println()

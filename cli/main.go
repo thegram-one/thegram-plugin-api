@@ -122,6 +122,7 @@ func (h home) serveMCP(agent string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()
 	r := newRelay(chosen.Server, agent, h.readKey, os.Stdout)
+	r.alone = agent == "codex"
 	switch process := agentProcess(); {
 	case !chosen.Hooks:
 	case watchesItself(agent):

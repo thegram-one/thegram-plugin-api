@@ -30,6 +30,8 @@ const (
 	idle    = "idle"
 )
 
+const callEvent = "Call"
+
 type happening struct {
 	At      int64  `json:"at"`
 	Event   string `json:"hook_event_name"`
@@ -60,6 +62,8 @@ func (e happening) state() (state, what string) {
 		return waiting, "approval"
 	case "PreToolUse":
 		return toolWord(e.Tool)
+	case callEvent:
+		return working, "thegram"
 	}
 	return "", ""
 }
@@ -145,12 +149,13 @@ func (r refusedReport) Error() string {
 }
 
 type turn struct {
-	at    int64
-	heard time.Time
-	state string
-	what  string
-	place string
-	tool  bool
+	at     int64
+	heard  time.Time
+	state  string
+	what   string
+	place  string
+	tool   bool
+	called bool
 }
 
 func (t *turn) rank() int { return slices.Index([]string{idle, working, waiting}, t.state) }
@@ -167,6 +172,7 @@ type activity struct {
 	hears   bool
 	reminds bool
 	rests   time.Duration
+	step    time.Duration
 	stops   chan stopping
 	wake    chan struct{}
 
@@ -176,6 +182,7 @@ type activity struct {
 	notes   []note
 	handed  []string
 	holds   time.Time
+	passing []string
 	every   time.Duration
 	waiter  int
 	waits   int
@@ -185,7 +192,7 @@ type activity struct {
 }
 
 func newActivity(send func(context.Context, report) (answered, error)) *activity {
-	return &activity{send: send, stops: make(chan stopping), wake: make(chan struct{}, 1), rests: thinkLimit, turns: map[string]*turn{}, every: beatEvery, changed: make(chan struct{})}
+	return &activity{send: send, stops: make(chan stopping), wake: make(chan struct{}, 1), rests: thinkLimit, step: holdLimit, turns: map[string]*turn{}, every: beatEvery, changed: make(chan struct{})}
 }
 
 func (a *activity) start() (stop func()) {
@@ -219,7 +226,7 @@ func (a *activity) forget() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	clear(a.turns)
-	a.helpers, a.notes, a.handed, a.owed = nil, nil, nil, nil
+	a.helpers, a.notes, a.handed, a.passing, a.owed = nil, nil, nil, nil, nil
 }
 
 func (a *activity) hear(heard happening) {
@@ -239,22 +246,23 @@ func (a *activity) apply(heard happening) {
 		a.holds = time.Time{}
 	}
 	state, what := heard.state()
-	held := a.turns[heard.Session]
-	if state == "" || held != nil && heard.At < held.at {
+	held, called := a.turns[heard.Session], heard.Event == callEvent
+	if state == "" || held != nil && !held.called && (called || heard.At < held.at) {
 		return
 	}
-	next := &turn{at: heard.At, heard: time.Now(), state: state, what: what, place: placeOf(heard.Place), tool: heard.Event == "PreToolUse"}
+	next := &turn{at: heard.At, heard: time.Now(), state: state, what: what, place: placeOf(heard.Place), tool: heard.Event == "PreToolUse", called: called}
 	if next.place == "" && held != nil {
 		next.place = held.place
 	}
 	a.turns[heard.Session] = next
-	if next.tool {
-		if held == nil || !held.tool {
+	if next.tool || called {
+		// A step whose calls were held back may have no hook that ends it.
+		if held == nil || !held.tool || !a.holds.IsZero() && time.Now().After(a.holds) {
 			for _, each := range a.owed {
 				each.steps++
 			}
 		}
-		if what != "thegram" && what != "read" && what != "question" && what != "approval" {
+		if next.tool && what != "thegram" && what != "read" && what != "question" && what != "approval" {
 			a.worked = heard.At
 		}
 	}
@@ -291,6 +299,9 @@ func (a *activity) current() (report, bool) {
 		limit := a.rests
 		if each.tool || len(a.helpers) > 0 {
 			limit = toolLimit
+		}
+		if each.called {
+			limit = followRest
 		}
 		if each.state == working && time.Since(each.heard) > limit {
 			each.state, each.what, a.helpers = idle, "", nil

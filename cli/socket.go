@@ -138,6 +138,7 @@ type listening struct {
 	mu     sync.Mutex
 	serves string
 	sure   bool
+	once   bool
 }
 
 func (l *listening) mine(heard happening) bool {
@@ -214,12 +215,21 @@ func (h home) watch(r *relay, agent string, process int) {
 				}
 			}
 		}
-		r.serves = l.serve
+		r.serves = func(session string, once bool) {
+			l.serve(session)
+			l.called(session, once)
+		}
+		r.tells, l.step = l.inAnswer, codexStep
 	}
 	stop := l.start()
+	ctx, rest := context.WithCancel(context.Background())
+	if agent == "codex" {
+		go l.wakeWith(ctx, codexQueue(process))
+	}
 	go l.accept(listener)
 	r.closing = func() {
 		listener.Close()
+		rest()
 		stop()
 	}
 }

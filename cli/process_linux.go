@@ -23,3 +23,8 @@ func lookUp(process int) (parent int, started string) {
 	ticks, _ := strconv.ParseInt(fields[startField], 10, 64)
 	return parent, startText(ticks, 0)
 }
+
+func programOf(process int) string {
+	path, _ := os.Readlink(fmt.Sprintf("/proc/%d/exe", process))
+	return path
+}
