@@ -19,17 +19,20 @@ import (
 )
 
 type reports struct {
-	mu   sync.Mutex
-	told []report
-	held []heldTask
-	err  error
+	mu    sync.Mutex
+	told  []report
+	held  []heldTask
+	mail  []note
+	every int
+	err   error
 }
 
-func (r *reports) send(_ context.Context, told report) ([]heldTask, error) {
+func (r *reports) send(_ context.Context, told report) (answered, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.told = append(r.told, told)
-	return slices.Clone(r.held), r.err
+	r.mail = slices.DeleteFunc(r.mail, func(each note) bool { return slices.Contains(told.Heard, each.ID) })
+	return answered{Held: slices.Clone(r.held), Notes: slices.Clone(r.mail), Every: r.every}, r.err
 }
 
 func (r *reports) states() []string {
@@ -75,7 +78,7 @@ func TestTheScreenFollowsWhatTheAgentDoes(t *testing.T) {
 		time.Sleep(3 * time.Second)
 	})
 	want := []string{"idle", "working thinking", "working command", "waiting approval", "working thinking", "working thegram", "waiting question", "idle"}
-	if got := r.states(); !slices.Equal(got, want) {
+	if got := slices.Compact(r.states()); !slices.Equal(got, want) {
 		t.Errorf("told %q\nwant %q", got, want)
 	}
 	for _, each := range r.told {
@@ -151,14 +154,14 @@ func TestAStoppingAgentHearsOfATaskItLeftOpenOnlyOnce(t *testing.T) {
 	watched(t, r, func(a *activity) {
 		a.hear(happening{At: 1, Event: "UserPromptSubmit"})
 		time.Sleep(3 * time.Second)
-		if held := a.stop(context.Background(), happening{At: 2, Event: "Stop"}); len(held) != 1 {
+		if held := a.stop(context.Background(), happening{At: 2, Event: "Stop"}).Held; len(held) != 1 {
 			t.Errorf("held %v", held)
 		}
 		time.Sleep(3 * time.Second)
 		if got := r.states(); got[len(got)-1] == "idle" {
 			t.Error("an agent that was told to go on is shown idle")
 		}
-		if held := a.stop(context.Background(), happening{At: 3, Event: "Stop"}); len(held) != 0 {
+		if held := a.stop(context.Background(), happening{At: 3, Event: "Stop"}).Held; len(held) != 0 {
 			t.Errorf("told twice: %v", held)
 		}
 		time.Sleep(3 * time.Second)
@@ -166,7 +169,7 @@ func TestAStoppingAgentHearsOfATaskItLeftOpenOnlyOnce(t *testing.T) {
 			t.Errorf("told %q", got)
 		}
 		time.Sleep(remindGap)
-		if held := a.stop(context.Background(), happening{At: 4, Event: "Stop"}); len(held) != 1 {
+		if held := a.stop(context.Background(), happening{At: 4, Event: "Stop"}).Held; len(held) != 1 {
 			t.Error("a task still held much later is not mentioned again")
 		}
 	})
@@ -249,9 +252,9 @@ func TestAWatchedAgentIsOneSessionFromItsStartToItsEnd(t *testing.T) {
 		t.Errorf("a call of the same window: %+v", got)
 	}
 	_, _ = io.WriteString(in, `{"at":2,"hook_event_name":"Stop"}`+"\n")
-	line := make([]byte, 200)
+	line := make([]byte, 2000)
 	n, _ := out.Read(line)
-	if got := string(line[:n]); got != `{"mine":true,"held":[{"ref":"work/shop.gram#t-1","title":"Fix the \u003ccart\u003e"}]}`+"\n" {
+	if got := string(line[:n]); got != `{"mine":true,"held":[{"ref":"work/shop.gram#t-1","title":"Fix the \u003ccart\u003e"}],"say":`+string(quoted(reminder([]heldTask{{"work/shop.gram#t-1", "Fix the <cart>"}})))+"}\n" {
 		t.Errorf("the stop was answered %s", got)
 	}
 	in.Close()
@@ -347,7 +350,7 @@ func TestAHookReachesTheConnectionOfItsAgent(t *testing.T) {
 	if said := hook(secret); said != "" {
 		t.Errorf("a tool hook said %q", said)
 	}
-	if got := <-told; !strings.HasPrefix(got.session, "claude.") || got.params != `{"state":"working","what":"command","place":"shop"}` {
+	if got := <-told; !strings.HasPrefix(got.session, "claude.") || got.params != `{"state":"working","what":"command","place":"shop","hears":true}` {
 		t.Errorf("told %+v", got)
 	}
 	if said := hook(`{"hook_event_name":"Stop","stop_hook_active":false}`); !strings.Contains(said, `{"decision":"block","reason":"This session still holds work in Thegram:\n- Fix the <cart> (work/shop.gram#t-1)\n`) {

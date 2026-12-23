@@ -38,7 +38,7 @@ func TestHooksJoinTheOnesAlreadyThereAndLeaveNoTrace(t *testing.T) {
 				t.Fatal(err)
 			}
 			for range 2 {
-				if err := h.putHooks(path, []string{"PreToolUse"}); err != nil {
+				if err := h.putHooks(path, []string{"PreToolUse"}, false); err != nil {
 					t.Fatal(err)
 				}
 				if got, _ := os.ReadFile(path); string(got) != each.hooked {
@@ -58,7 +58,7 @@ func TestHooksJoinTheOnesAlreadyThereAndLeaveNoTrace(t *testing.T) {
 func TestHooksKeepTheirPlaceAndEventsNoLongerWantedGo(t *testing.T) {
 	h := home{"/u/.thegram"}
 	path := filepath.Join(t.TempDir(), "hooks.json")
-	if err := h.putHooks(path, []string{"Stop", "Interrupt"}); err != nil {
+	if err := h.putHooks(path, []string{"Stop", "Interrupt"}, true); err != nil {
 		t.Fatal(err)
 	}
 	raw, _ := os.ReadFile(path)
@@ -66,7 +66,7 @@ func TestHooksKeepTheirPlaceAndEventsNoLongerWantedGo(t *testing.T) {
 	if err := os.WriteFile(path, []byte(added), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.putHooks(path, []string{"Stop"}); err != nil {
+	if err := h.putHooks(path, []string{"Stop"}, false); err != nil {
 		t.Fatal(err)
 	}
 	var held struct {
@@ -76,7 +76,10 @@ func TestHooksKeepTheirPlaceAndEventsNoLongerWantedGo(t *testing.T) {
 		t.Fatal(err)
 	}
 	stop := held.Hooks["Stop"]
-	if len(held.Hooks) != 1 || len(stop) != 2 || stop[0].Hooks[0].Command != h.hookCommand() || stop[0].Hooks[0].Async || stop[1].Hooks[0].Command != "later" {
+	if strings.Contains(string(raw), h.wakeCommand()) == false || strings.Contains(string(raw), `"asyncRewake": true`) == false {
+		t.Errorf("no wake: %s", raw)
+	}
+	if len(held.Hooks) != 1 || len(stop[0].Hooks) != 1 || len(stop) != 2 || stop[0].Hooks[0].Command != h.hookCommand() || stop[0].Hooks[0].Async || stop[1].Hooks[0].Command != "later" {
 		t.Errorf("%+v", held.Hooks)
 	}
 }
@@ -87,7 +90,7 @@ func TestAHookOfAProgramInAnOddFolderIsQuoted(t *testing.T) {
 		t.Error(got)
 	}
 	path := filepath.Join(t.TempDir(), "hooks.json")
-	if err := h.putHooks(path, []string{"Stop"}); err != nil {
+	if err := h.putHooks(path, []string{"Stop"}, false); err != nil {
 		t.Fatal(err)
 	}
 	if err := h.dropHooks(path); err != nil {

@@ -19,6 +19,7 @@ import (
 const (
 	hookWait          = 3
 	stopWait          = 10
+	wakeWait          = 4 * 60 * 60
 	interruptSince    = "2.1.335"
 	extensionFileName = "thegram-cli.ts"
 	pluginFileName    = "thegram-cli.js"
@@ -39,6 +40,7 @@ type hookHandler struct {
 	Type    string `json:"type"`
 	Command string `json:"command"`
 	Async   bool   `json:"async,omitempty"`
+	Wakes   bool   `json:"asyncRewake,omitempty"`
 	Timeout int    `json:"timeout"`
 }
 
@@ -53,13 +55,19 @@ func (h home) hookCommand() string {
 	return "'" + strings.ReplaceAll(h.program(), "'", `'\''`) + "' hook"
 }
 
-func (h home) hookFor(event string) hookGroup {
+func (h home) wakeCommand() string { return h.hookCommand() + " wait" }
+
+func (h home) hookFor(event string, wakes bool) hookGroup {
 	waits := event == "SessionStart" || event == "Stop"
 	handler := hookHandler{Type: "command", Command: h.hookCommand(), Async: !waits, Timeout: hookWait}
-	if event == "Stop" {
-		handler.Timeout = stopWait
+	if event != "Stop" {
+		return hookGroup{[]hookHandler{handler}}
 	}
-	return hookGroup{[]hookHandler{handler}}
+	handler.Timeout = stopWait
+	if !wakes {
+		return hookGroup{[]hookHandler{handler}}
+	}
+	return hookGroup{[]hookHandler{handler, {Type: "command", Command: h.wakeCommand(), Wakes: true, Timeout: wakeWait}}}
 }
 
 func (h home) ownsHook(element *hujson.Value) bool {
@@ -67,16 +75,16 @@ func (h home) ownsHook(element *hujson.Value) bool {
 	plain.Standardize()
 	var held hookGroup
 	return json.Unmarshal(plain.Pack(), &held) == nil && len(held.Hooks) > 0 &&
-		!slices.ContainsFunc(held.Hooks, func(each hookHandler) bool { return each.Command != h.hookCommand() })
+		!slices.ContainsFunc(held.Hooks, func(each hookHandler) bool { return each.Command != h.hookCommand() && each.Command != h.wakeCommand() })
 }
 
-func (h home) putHooks(path string, events []string) error {
+func (h home) putHooks(path string, events []string, wakes bool) error {
 	return editJSON(path, func(document *hujson.Value, indent string) error {
 		h.takeHooks(document, events)
 		for _, event := range events {
 			held := document.Find(pointer([]string{"hooks", event}))
 			if held == nil {
-				if err := putMember(document, indent, 1, []hookGroup{h.hookFor(event)}, "hooks", event); err != nil {
+				if err := putMember(document, indent, 1, []hookGroup{h.hookFor(event, wakes)}, "hooks", event); err != nil {
 					return err
 				}
 				continue
@@ -85,7 +93,7 @@ func (h home) putHooks(path string, events []string) error {
 			if !ok {
 				return fmt.Errorf("hooks.%s is not a list", event)
 			}
-			raw, err := json.MarshalIndent(h.hookFor(event), strings.Repeat(indent, 3), indent)
+			raw, err := json.MarshalIndent(h.hookFor(event, wakes), strings.Repeat(indent, 3), indent)
 			if err != nil {
 				return err
 			}
@@ -155,8 +163,30 @@ func (h home) dropHooks(path string) error {
 }
 
 func (h home) putSource(path, source string) error {
-	filled := strings.NewReplacer(`"__THEGRAM_PROGRAM__"`, string(quoted(h.program())), `"__THEGRAM_SOCKETS__"`, string(quoted(h.sockets())), `"__THEGRAM_REMINDER__"`, string(quoted(reminderText))).Replace(source)
+	filled := strings.NewReplacer(`"__THEGRAM_PROGRAM__"`, string(quoted(h.program())), `"__THEGRAM_SOCKETS__"`, string(quoted(h.sockets()))).Replace(source)
 	return writeFile(path, []byte(filled), 0o600)
+}
+
+func (h home) renewHooks() {
+	unlock, err := h.lockUpdates()
+	if err != nil {
+		return
+	}
+	defer unlock()
+	held, err := h.readSettings()
+	if err != nil || !held.Hooks || held.HookedBy == release {
+		return
+	}
+	for _, each := range agents {
+		if each.hook == nil || !reach(each.command) {
+			continue
+		}
+		if state, err := each.state(h); err == nil && state == linked {
+			_ = each.hook(h)
+		}
+	}
+	held.HookedBy = release
+	_ = writeJSON(h.settings(), held)
 }
 
 func dropFile(path string) error {
@@ -174,10 +204,11 @@ func claudeHook(h home) error {
 		return err
 	}
 	events := append(slices.Clone(sharedEvents), "PostToolUseFailure", "StopFailure")
-	if compareVersions(said, interruptSince) >= 0 {
+	recent := compareVersions(said, interruptSince) >= 0
+	if recent {
 		events = append(events, "Interrupt")
 	}
-	return h.putHooks(claudeSettings(), events)
+	return h.putHooks(claudeSettings(), events, recent)
 }
 
 func claudeUnhook(h home) error { return h.dropHooks(claudeSettings()) }
@@ -190,7 +221,7 @@ func ownChore(dir string) bool {
 func codexHooks() string { return inHome("CODEX_HOME", ".codex", "hooks.json") }
 
 func codexHook(h home) error {
-	return h.putHooks(codexHooks(), append(slices.Clone(sharedEvents), "Interrupt"))
+	return h.putHooks(codexHooks(), append(slices.Clone(sharedEvents), "Interrupt"), false)
 }
 
 func codexUnhook(h home) error { return h.dropHooks(codexHooks()) }

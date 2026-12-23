@@ -75,7 +75,7 @@ func (h home) setup(args []string) error {
 			return err
 		}
 	}
-	held.AutoUpdate, held.Hooks = wanted.autoUpdate, wanted.hooks
+	held.AutoUpdate, held.Hooks, held.HookedBy = wanted.autoUpdate, wanted.hooks, release
 	if err := h.place(); err != nil {
 		return err
 	}
@@ -172,7 +172,7 @@ func chooseUpdates(auto *bool) error {
 func chooseHooks(hooks *bool) error {
 	return huh.NewConfirm().
 		Title(say("에이전트가 일하는 모습을 Thegram에서 볼까요?", "See your agents at work in Thegram?")).
-		Description(say("일하는 중·기다리는 중·쉬는 중과 폴더 이름을 보여 주고, 끝낼 때 닫지 않은 할 일을 에이전트에게 알려 줘요. 명령, 파일 내용, 대화는 보내지 않아요.", "Shows working, waiting or idle with the folder's name, and reminds an agent that stops of a task it left open. Commands, file contents and conversations are not sent.")).
+		Description(say("일하는 중·기다리는 중·쉬는 중과 폴더 이름을 보여 주고, 에이전트가 맡은 할 일에 달린 댓글을 바로 전해 줘요. 끝낼 때 닫지 않은 할 일도 알려 줘요. 명령, 파일 내용, 대화는 보내지 않아요.", "Shows working, waiting or idle with the folder's name, passes an agent the comments on its task as they come, and reminds it of a task it left open. Commands, file contents and conversations are not sent.")).
 		Affirmative(say("네", "Yes")).Negative(say("아니요", "No")).Value(hooks).Run()
 }
 
