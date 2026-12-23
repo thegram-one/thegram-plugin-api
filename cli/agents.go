@@ -56,6 +56,10 @@ var agents = []agent{
 	{"hermes", "Hermes", "other", "hermes", hermesState, hermesConnect, hermesDisconnect, nil, nil},
 }
 
+func hooked(id string) bool {
+	return slices.ContainsFunc(agents, func(each agent) bool { return each.id == id && each.hook != nil })
+}
+
 func watchesItself(agent string) bool { return agent == "omp" || agent == "pi" }
 
 type found struct {

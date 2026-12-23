@@ -54,6 +54,7 @@ type relay struct {
 	closing func()
 
 	outlived func() bool
+	followed *activity
 
 	mu      sync.Mutex
 	version string
@@ -68,11 +69,14 @@ func sessionID(agent string) string {
 }
 
 func sessionOf(agent string, id []byte) string {
-	host, name := "other", ""
+	host, name := "other", agent
 	for _, each := range agents {
 		if each.id == agent {
-			host, name = each.host, "."+base64.RawURLEncoding.EncodeToString([]byte(each.name))
+			host, name = each.host, each.name
 		}
+	}
+	if name != "" {
+		name = "." + base64.RawURLEncoding.EncodeToString([]byte(shown(name)))
 	}
 	return host + "." + hex.EncodeToString(id) + name
 }
@@ -170,6 +174,9 @@ func (r *relay) accept(ctx context.Context, running *sync.WaitGroup, line []byte
 	r.mu.Lock()
 	r.pending[string(sent.ID)] = cancel
 	r.mu.Unlock()
+	if r.followed != nil && sent.Method == toolCall {
+		r.followed.hear(happening{At: time.Now().UnixMicro(), Event: "PreToolUse", Tool: ownTool})
+	}
 	running.Go(func() {
 		defer r.forget(sent.ID)
 		r.answer(call, sent, params, line)
@@ -222,6 +229,9 @@ func (r *relay) answer(ctx context.Context, sent message, params messageParams, 
 		r.mu.Lock()
 		r.version = said.Result.Protocol
 		r.mu.Unlock()
+	}
+	if r.followed != nil && sent.Method == toolCall {
+		body = r.followed.tellIn(body)
 	}
 	r.write(body)
 }

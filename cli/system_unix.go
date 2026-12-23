@@ -45,11 +45,12 @@ func systemKorean() bool {
 	return err == nil && strings.HasPrefix(string(said), "ko")
 }
 
-func openPage(page string) {
+func openPage(page string) bool {
 	switch {
 	case runtime.GOOS == "darwin":
-		_ = exec.Command("open", page).Start()
+		return exec.Command("open", page).Run() == nil
 	case os.Getenv("DISPLAY")+os.Getenv("WAYLAND_DISPLAY") != "":
-		_ = exec.Command("xdg-open", page).Start()
+		return exec.Command("xdg-open", page).Start() == nil
 	}
+	return false
 }

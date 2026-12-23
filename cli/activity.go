@@ -70,7 +70,7 @@ func toolWord(tool string) (state, what string) {
 		return waiting, "question"
 	case name == "exitplanmode":
 		return waiting, "approval"
-	case strings.HasPrefix(name, "mcp__thegram"):
+	case strings.HasPrefix(name, ownTool):
 		return working, "thegram"
 	case slices.Contains([]string{"bash", "powershell", "shell", "exec_command", "monitor", "eval"}, name):
 		return working, "command"
@@ -161,6 +161,7 @@ type activity struct {
 	send  func(context.Context, report) (answered, error)
 	push  func([]note)
 	hears bool
+	rests time.Duration
 	stops chan stopping
 	wake  chan struct{}
 
@@ -175,7 +176,7 @@ type activity struct {
 }
 
 func newActivity(send func(context.Context, report) (answered, error)) *activity {
-	return &activity{send: send, stops: make(chan stopping), wake: make(chan struct{}, 1), turns: map[string]*turn{}, every: beatEvery, changed: make(chan struct{})}
+	return &activity{send: send, stops: make(chan stopping), wake: make(chan struct{}, 1), rests: thinkLimit, turns: map[string]*turn{}, every: beatEvery, changed: make(chan struct{})}
 }
 
 func (a *activity) start() (stop func()) {
@@ -261,7 +262,7 @@ func (a *activity) current() (report, bool) {
 	defer a.mu.Unlock()
 	var first *turn
 	for _, each := range a.turns {
-		limit := thinkLimit
+		limit := a.rests
 		if each.tool || len(a.helpers) > 0 {
 			limit = toolLimit
 		}

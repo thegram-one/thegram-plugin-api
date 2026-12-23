@@ -34,18 +34,20 @@ func openHome() (home, error) {
 	if dir := os.Getenv("THEGRAM_HOME"); dir != "" {
 		return home{dir}, nil
 	}
+	user, err := os.UserHomeDir()
+	usual := home{filepath.Join(user, ".thegram")}
 	if own, err := os.Executable(); err == nil {
 		if own, err = filepath.EvalSymlinks(own); err == nil && filepath.Base(filepath.Dir(own)) == "bin" {
-			if beside := (home{filepath.Dir(filepath.Dir(own))}); beside.installed() {
+			// The agents were given the usual path, which a home folder behind a link spells differently.
+			if beside := (home{filepath.Dir(filepath.Dir(own))}); beside.installed() && beside.dir != realPath(usual.dir) {
 				return beside, nil
 			}
 		}
 	}
-	user, err := os.UserHomeDir()
 	if err != nil {
 		return home{}, err
 	}
-	return home{filepath.Join(user, ".thegram")}, nil
+	return usual, nil
 }
 
 func (h home) program() string  { return filepath.Join(h.dir, "bin", programName) }

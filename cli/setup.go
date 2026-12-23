@@ -30,7 +30,8 @@ func (h home) setup(args []string) error {
 		return err
 	}
 	flags := flag.NewFlagSet("setup", flag.ContinueOnError)
-	list := flags.String("agents", "", say("연결할 에이전트 (쉼표로 구분, all, none)", "agents to connect (comma-separated, all or none)"))
+	list := flags.String("agents", "", say("연결할 에이전트 (쉼표로 구분, all, none). 적지 않은 에이전트는 연결을 풀어요", "agents to connect (comma-separated, all or none); one left out is disconnected"))
+	more := flags.String("add", "", say("더 연결할 에이전트 (쉼표로 구분). 다른 연결은 그대로 둬요", "agents to connect as well (comma-separated); the others stay as they are"))
 	auto := flags.String("auto-update", "", "on | off")
 	hooks := flags.String("hooks", "", "on | off")
 	flags.StringVar(&held.Server, "server", held.Server, say("Thegram 주소", "Thegram address"))
@@ -45,10 +46,10 @@ func (h home) setup(args []string) error {
 			return errors.New(name + " on | off")
 		}
 	}
-	if !terminal() && (*list == "" || *auto == "") {
-		return errors.New(say("터미널이 아니면 --agents와 --auto-update를 함께 주세요", "without a terminal, give both --agents and --auto-update"))
+	if *list != "" && *more != "" {
+		return errors.New(say("--agents와 --add는 하나만 주세요", "give either --agents or --add"))
 	}
-	first := !h.installed()
+	first, asks := !h.installed(), terminal()
 	fmt.Println(say("코딩 에이전트를 찾고 있어요…", "Looking for coding agents…"))
 	present, absent := findAgents(h)
 	show(present, absent)
@@ -56,20 +57,30 @@ func (h home) setup(args []string) error {
 	if err != nil {
 		return err
 	}
-	wanted := wishes{autoUpdate: *auto == "on" || *auto == "" && (first || held.AutoUpdate), hooks: *hooks != "off"}
-	if *list != "" {
-		if wanted.agents, err = named(*list, present); err != nil {
-			return err
+	wanted := wishes{autoUpdate: *auto == "on" || *auto == "" && (first || held.AutoUpdate), hooks: *hooks == "on" || *hooks == "" && (first || asks || held.Hooks)}
+	switch {
+	case *list != "":
+		wanted.agents, err = named(*list, present)
+	case *more != "":
+		if wanted.agents, err = named(*more, present); err == nil {
+			wanted.agents = append(wanted.agents, connected(present)...)
 		}
-	} else if wanted.agents, err = chooseAgents(present, first); err != nil {
+	case asks:
+		wanted.agents, err = chooseAgents(present, first)
+	case first:
+		wanted.agents, err = named("all", present)
+	default:
+		wanted.agents = connected(present)
+	}
+	if err != nil {
 		return err
 	}
-	if *hooks == "" && terminal() {
+	if *hooks == "" && asks {
 		if err := chooseHooks(&wanted.hooks); err != nil {
 			return err
 		}
 	}
-	if *auto == "" {
+	if *auto == "" && asks {
 		if err := chooseUpdates(&wanted.autoUpdate); err != nil {
 			return err
 		}
@@ -139,6 +150,16 @@ func named(list string, present []found) ([]string, error) {
 	return ids, nil
 }
 
+func connected(present []found) []string {
+	var ids []string
+	for _, each := range present {
+		if each.link == linked {
+			ids = append(ids, each.id)
+		}
+	}
+	return ids
+}
+
 func chooseAgents(present []found, first bool) ([]string, error) {
 	var options []huh.Option[string]
 	for _, each := range present {
@@ -194,10 +215,14 @@ func (h home) askKey(server string, replace bool) (string, error) {
 			fmt.Println(say("저장된 API 키가 만료됐거나 취소됐어요.", "The saved API key has expired or was revoked."))
 		}
 	}
-	if !terminal() {
-		return "", errors.New(say("THEGRAM_API_KEY 환경 변수에 API 키를 넣어 주세요", "put the API key in the THEGRAM_API_KEY environment variable"))
-	}
 	page := strings.TrimSuffix(server, "/") + keysPage
+	if !terminal() {
+		key, err := keyFromBrowser(server, browse)
+		if errors.Is(err, errNoBrowser) {
+			err = fmt.Errorf(say("API 키가 필요해요. 사용자가 %s 에서 키를 만들어 이 환경의 비밀값 THEGRAM_API_KEY로 넣으면 다시 실행해 주세요. 키를 채팅에 받지 마세요", "an API key is needed: the person creates one at %s and stores it as the secret THEGRAM_API_KEY of this environment, then run this again. Do not take the key in the chat"), page)
+		}
+		return key, err
+	}
 	fmt.Printf("%s\n  %s\n\n", say("여기에서 API 키를 만들어 주세요. 한 개로 모든 에이전트가 연결돼요.", "Create an API key here. One key connects every agent."), page)
 	browse(page)
 	var key string
@@ -217,12 +242,7 @@ func checkKey(server, key string) error {
 	return err
 }
 
-func browse(page string) {
-	if os.Getenv("SSH_CONNECTION") != "" {
-		return
-	}
-	openPage(page)
-}
+func browse(page string) bool { return os.Getenv("SSH_CONNECTION") == "" && openPage(page) }
 
 func (h home) place() error {
 	own, err := ownProgram()
@@ -293,6 +313,8 @@ func (h home) apply(present []found, wanted wishes) error {
 	fmt.Println()
 	if done > 0 {
 		fmt.Println(say("새로 시작하는 세션부터 Thegram을 쓸 수 있어요.", "Sessions you start from now on can use Thegram."))
+	} else if len(failed) == 0 {
+		fmt.Printf("%s\n  command    %s\n  arguments  mcp \"%s\"\n\n", say("목록에 없는 에이전트는 자기 설정에 이 MCP 서버를 더하면 연결돼요.", "An agent that is not listed connects by adding this MCP server to its own settings."), h.program(), say("에이전트 이름", "Agent name"))
 	}
 	if wanted.autoUpdate {
 		fmt.Println(say("자동 업데이트: 켜짐", "Automatic updates: on"))
