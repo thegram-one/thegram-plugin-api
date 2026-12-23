@@ -8,6 +8,7 @@
 - Changed: an agent whose subagents are at work is not asked to close its task.
 - New: a person who writes to an agent gets an answer. An agent that read a request and has not answered it is reminded in its next step and when it stops, and one that only said it was on it is asked at the end to say what changed.
 - Fixed: `thegram version`, `thegram status` or any other command of a newer program replaced the installed one, which every running agent uses. Only `thegram setup` and `thegram update` do that now.
+- Changed: a session at rest that nothing on the computer could wake reports once a minute. For half an hour after its last use of Thegram it reported every five seconds, for nothing.
 
 ## Thegram CLI 0.4.1 — 2026-12-23
 

@@ -157,10 +157,31 @@ func (a *activity) unheard() []string {
 	return slices.Clone(a.handed)
 }
 
+// next is when to report again. An agent at rest that nothing here could wake gets the words with its next turn, so asking for them sooner is only load.
 func (a *activity) next() time.Duration {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return a.every
+	if a.push != nil || a.waits > 0 {
+		return a.every
+	}
+	for _, each := range a.turns {
+		if each.state != idle {
+			return a.every
+		}
+	}
+	return beatEvery
+}
+
+// wait counts one more that would wake the agent, until it is done.
+func (a *activity) wait() (done func()) {
+	add := func(one int) {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		a.waits += one
+	}
+	add(1)
+	a.nudge()
+	return func() { add(-1) }
 }
 
 func (a *activity) stir() {
@@ -176,6 +197,7 @@ func (a *activity) nudge() {
 }
 
 func (a *activity) await(ctx context.Context, heard happening) []note {
+	defer a.wait()()
 	a.mu.Lock()
 	a.waiter++
 	mine := a.waiter

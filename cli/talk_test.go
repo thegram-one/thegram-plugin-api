@@ -183,19 +183,21 @@ func TestAPersonsRequestIsHeardInPlaceOfTheCallsOfOneStep(t *testing.T) {
 func TestTheServerSaysHowSoonToAskAgain(t *testing.T) {
 	r := &reports{}
 	watched(t, r, func(a *activity) {
+		at := int64(0)
 		asked := func(every int) int {
 			r.mu.Lock()
 			r.every = every
 			r.mu.Unlock()
+			at++
+			a.hear(happening{At: at, Event: "UserPromptSubmit"})
 			time.Sleep(beatEvery)
 			before := len(r.states())
-			time.Sleep(10 * time.Minute)
+			time.Sleep(5 * time.Minute)
 			return len(r.states()) - before
 		}
-		a.hear(happening{At: 1, Event: "SessionStart", Source: "startup"})
-		for every, want := range map[int]int{0: 10, 5: 120, 1: 300, 9999: 10} {
+		for every, want := range map[int]int{0: 5, 5: 60, 1: 150, 9999: 5} {
 			if got := asked(every); got < want-2 || got > want+2 {
-				t.Errorf("asked every %ds: %d reports in ten minutes, not %d", every, got, want)
+				t.Errorf("asked every %ds: %d reports in five minutes, not %d", every, got, want)
 			}
 		}
 	})
@@ -411,4 +413,37 @@ func TestTheHooksOfConnectedAgentsAreRenewedOnceAfterAnUpdate(t *testing.T) {
 	if exists(ompExtension()) {
 		t.Error("the hooks of one version were put twice")
 	}
+}
+
+func TestAnAgentNobodyCanWakeReportsOnceAMinuteAtRest(t *testing.T) {
+	count := func(r *reports) int { r.mu.Lock(); defer r.mu.Unlock(); return len(r.told) }
+	during := func(r *reports, span time.Duration) int {
+		before := count(r)
+		time.Sleep(span)
+		return count(r) - before
+	}
+	r := &reports{every: 5}
+	watched(t, r, func(a *activity) {
+		a.hear(happening{At: 1, Event: "UserPromptSubmit"})
+		time.Sleep(time.Second)
+		if got := during(r, time.Minute); got < 10 {
+			t.Errorf("at work it asked for the words %d times a minute", got)
+		}
+		a.stop(context.Background(), happening{At: 2, Event: "Stop", Takes: true})
+		time.Sleep(10 * time.Second)
+		if got := during(r, 10*time.Minute); got > 11 {
+			t.Errorf("at rest, out of reach, it reported %d times in ten minutes", got)
+		}
+		ctx, leave := context.WithCancel(context.Background())
+		go a.await(ctx, happening{At: 3, Event: waitEvent})
+		time.Sleep(6 * time.Second)
+		if got := during(r, time.Minute); got < 10 {
+			t.Errorf("somebody waits to wake it, and it asked %d times a minute", got)
+		}
+		leave()
+		time.Sleep(10 * time.Second)
+		if got := during(r, 10*time.Minute); got > 11 {
+			t.Errorf("after the wait was over it reported %d times in ten minutes", got)
+		}
+	})
 }
