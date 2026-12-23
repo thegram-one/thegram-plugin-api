@@ -1,6 +1,6 @@
 # Thegram CLI
 
-One program that connects the coding agents on a computer to [Thegram](https://thegram.one) with one API key: Claude Code, Codex, OMP, OpenCode, Pi and Hermes. macOS and Linux.
+One program that connects the coding agents on a computer to [Thegram](https://thegram.one) with one API key: Claude Code, Codex, OMP, OpenCode, Pi and Hermes. macOS, Linux and Windows.
 
 Install it and update it with the same command:
 
@@ -8,7 +8,7 @@ Install it and update it with the same command:
 brew update && brew install thegram-one/tap/thegram && thegram setup
 ```
 
-Without Homebrew: `npx -y thegram@latest`. Without either: `curl -fsSL https://ota.thegram.one/cli/install.sh | sh`, or take the program from the [releases](https://github.com/thegram-one/thegram-plugin-api/releases) and run `./thegram setup`.
+Without Homebrew: `npx -y thegram@latest`. Without either: `curl -fsSL https://ota.thegram.one/cli/install.sh | sh`, or take the program from the [releases](https://github.com/thegram-one/thegram-plugin-api/releases) and run `./thegram setup`. On Windows, in PowerShell: `irm https://ota.thegram.one/cli/install.ps1 | iex`, or npx.
 
 It looks for the agents that are installed, the Claude Code inside the Claude desktop app and the Codex inside the ChatGPT desktop app included (macOS), asks for one API key (**Settings > Connect AI** at https://vault.thegram.one/), and lets you choose which agents to connect and whether it updates itself. Nothing is changed before you have chosen.
 
@@ -26,6 +26,10 @@ Without questions, for a server or an agent that installs it:
 curl -fsSL https://ota.thegram.one/cli/install.sh | THEGRAM_API_KEY=... sh -s -- --agents claude,codex --auto-update on
 ```
 
+```powershell
+& ([scriptblock]::Create((irm https://ota.thegram.one/cli/install.ps1))) --agents 'claude,codex' --auto-update on
+```
+
 `--agents` takes `claude`, `codex`, `omp`, `opencode`, `pi`, `hermes`, `all` or `none`.
 
 ## What it does to an agent
@@ -36,7 +40,7 @@ Each chosen agent gets one MCP server named `thegram` that runs `~/.thegram/bin/
 - A connection by sign-in (OAuth) is shown and left as it is, unless you choose that agent yourself; `all` does not include it.
 - Nothing else in an agent's settings changes. No instruction file (`AGENTS.md`, `CLAUDE.md`) is written, and none is needed.
 
-The key is kept once, in `~/.thegram/credentials`, readable by you alone. It is not written into any agent's settings.
+The key is kept once, in `~/.thegram/credentials` (`%USERPROFILE%\.thegram` on Windows), readable by you alone. It is not written into any agent's settings.
 
 ## Hooks
 
@@ -44,7 +48,7 @@ The key is kept once, in `~/.thegram/credentials`, readable by you alone. It is 
 
 | | Working, waiting or idle | Subagents | Comments while it works | Comments wake it at rest | Reminded of an open task when it stops | Where |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude Code | yes | yes | yes | yes, from 2.1.335 | yes | `~/.claude/settings.json` |
+| Claude Code | yes | yes | yes | in the terminal, from 2.1.335; not `claude -p` or an app that runs it | yes | `~/.claude/settings.json` |
 | Codex | yes | yes | yes | no; they come with the next prompt | yes | `~/.codex/hooks.json`; Codex runs them after you approve them once in `/hooks` |
 | OMP | yes | yes | yes | yes | yes | `~/.omp/agent/extensions/thegram-cli.ts` |
 | OpenCode | yes | no | no | no | no | `~/.config/opencode/plugins/thegram-cli.js` |
@@ -62,6 +66,8 @@ An agent that stops while it still holds a task in Thegram is told so once, to c
 ## Updates
 
 With automatic updates on, the program asks `https://ota.thegram.one` for a newer release when an agent starts it, at most once an hour and without holding the agent up. A release is installed only when it is signed with Thegram's release key, is newer than the one installed, and starts and reaches Thegram on this computer. Otherwise the installed program stays, and `thegram status` says why. Running sessions keep the program they started with. The first session after an update renews the hooks of the connected agents.
+
+On Windows a program that is running cannot be overwritten: the new one takes its name, the old one is set aside and removed when nothing runs it.
 
 Agents run the program in `~/.thegram`, which is what updates itself. A package brings the first one: when the package and that program differ, the newer of the two is used, so nothing needs doing with automatic updates on. With them off, run `thegram update` or the install command again. `brew install` alone can stay at the version of the last `brew update`, and `npx thegram` without `@latest` runs a `thegram` that is already installed, which is why the commands above have both.
 

@@ -5,7 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -222,14 +221,7 @@ func browse(page string) {
 	if os.Getenv("SSH_CONNECTION") != "" {
 		return
 	}
-	switch runtime.GOOS {
-	case "darwin":
-		_ = exec.Command("open", page).Start()
-	case "linux":
-		if os.Getenv("DISPLAY")+os.Getenv("WAYLAND_DISPLAY") != "" {
-			_ = exec.Command("xdg-open", page).Start()
-		}
-	}
+	openPage(page)
 }
 
 func (h home) place() error {
@@ -250,6 +242,9 @@ func (h home) place() error {
 }
 
 func (h home) shortcut() string {
+	if runtime.GOOS == "windows" {
+		return ""
+	}
 	user, err := os.UserHomeDir()
 	if err != nil {
 		return ""
@@ -426,7 +421,10 @@ func (h home) uninstall() error {
 	if err := os.RemoveAll(h.sockets()); err != nil {
 		return err
 	}
-	for _, path := range []string{h.key(), h.settings(), h.updates(), h.lock(), h.program(), filepath.Dir(h.program()), h.dir} {
+	if err := dropProgram(h.program()); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	for _, path := range []string{h.key(), h.settings(), h.updates(), h.lock(), filepath.Dir(h.program()), h.dir} {
 		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}

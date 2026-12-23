@@ -3,10 +3,12 @@ set -eu
 
 main() {
 	origin=${THEGRAM_UPDATES:-https://ota.thegram.one}
+	name=thegram
 	case $(uname -s) in
 	Darwin) os=darwin ;;
 	Linux) os=linux ;;
-	*) echo "thegram: macOS and Linux only for now (this is $(uname -s))" >&2; exit 1 ;;
+	MINGW* | MSYS* | CYGWIN*) os=windows name=thegram.exe ;;
+	*) echo "thegram: no program for $(uname -s)" >&2; exit 1 ;;
 	esac
 	case $(uname -m) in
 	arm64 | aarch64) arch=arm64 ;;
@@ -20,12 +22,12 @@ main() {
 	trap 'rm -f "$temp"' EXIT
 	curl -fsSL "$origin/cli/$os-$arch/thegram" -o "$temp"
 	chmod 755 "$temp"
-	mv -f "$temp" "$dir/thegram"
+	mv -f "$temp" "$dir/$name"
 	trap - EXIT
 	if [ $# -eq 0 ] && (: </dev/tty) 2>/dev/null; then
-		exec "$dir/thegram" setup </dev/tty
+		exec "$dir/$name" setup </dev/tty
 	fi
-	exec "$dir/thegram" setup "$@"
+	exec "$dir/$name" setup "$@"
 }
 
 main "$@"

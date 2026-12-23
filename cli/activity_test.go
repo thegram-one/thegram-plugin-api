@@ -206,7 +206,7 @@ func hookedHome(t *testing.T) (h home, environment []string, told chan toldCall)
 		}
 	}))
 	t.Cleanup(server.Close)
-	short, err := os.MkdirTemp("/tmp", "tg")
+	short, err := os.MkdirTemp(shortTemp, "tg")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +219,8 @@ func hookedHome(t *testing.T) (h home, environment []string, told chan toldCall)
 	if err := writeJSON(h.settings(), settings{Server: server.URL, Updates: "http://unused.test", Hooks: true}); err != nil {
 		t.Fatal(err)
 	}
-	return h, append(slices.DeleteFunc(os.Environ(), func(each string) bool { return strings.HasPrefix(each, "THEGRAM_") }), "THEGRAM_TEST_PROGRAM=1", "HOME="+short), told
+	environment = append(slices.DeleteFunc(os.Environ(), func(each string) bool { return strings.HasPrefix(each, "THEGRAM_") }), "THEGRAM_TEST_PROGRAM=1")
+	return h, append(environment, livingIn(short)...), told
 }
 
 func TestAWatchedAgentIsOneSessionFromItsStartToItsEnd(t *testing.T) {
@@ -320,7 +321,7 @@ func TestEachConversationOfOneAppIsItsOwnSession(t *testing.T) {
 func TestAHookReachesTheConnectionOfItsAgent(t *testing.T) {
 	h, environment, told := hookedHome(t)
 	hook := func(event string) string {
-		command := exec.Command("/bin/sh", "-c", h.hookCommand())
+		command := throughShell(h.hookCommand())
 		command.Env, command.Stdin = environment, strings.NewReader(event)
 		out, err := command.Output()
 		if err != nil {

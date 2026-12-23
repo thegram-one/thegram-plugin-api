@@ -11,8 +11,8 @@ The same steps are in Thegram under **Settings → Connect AI** and at https://t
 | ChatGPT | Sign in, nothing to update: https://thegram.one/install/chatgpt.md |
 | Claude (claude.ai, Claude Desktop) | Sign in, nothing to update: https://thegram.one/install/#claude |
 | Gemini (the Gemini app) | Custom app, sign in; no API key, client ID or secret: https://thegram.one/install/#gemini |
-| Claude Code, Codex, OMP, OpenCode, Pi or Hermes on macOS or Linux (WSL included) | **The Thegram program: sections 1 to 3.** One command, for installing and for updating |
-| Anything else: Cursor, Grok, Muse, an app installed on Windows, any other assistant or service | **By hand with an API key: sections 1, 2 and 4** |
+| Claude Code, Codex, OMP, OpenCode, Pi or Hermes on macOS, Linux (WSL included) or Windows | **The Thegram program: sections 1 to 3.** One command, for installing and for updating |
+| Anything else: Cursor, Grok, Muse, any other assistant or service | **By hand with an API key: sections 1, 2 and 4** |
 
 On a sign-in route stop here and follow that page.
 
@@ -42,11 +42,17 @@ The person stores it as `THEGRAM_API_KEY` in their own shell profile or secret m
 read -rs THEGRAM_API_KEY && export THEGRAM_API_KEY
 ```
 
+In PowerShell:
+
+```powershell
+$env:THEGRAM_API_KEY = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString)).Password
+```
+
 The program keeps the key itself, so the variable is needed only once. An app you connect by hand needs it in later sessions too: the person adds `export THEGRAM_API_KEY=…` to their own profile.
 
 ## 3. The Thegram program: install and update
 
-The simplest way is that the person runs one of these in their own terminal. It asks for the key at a masked prompt and lets them choose. It is the same command for a first install and for an update. Homebrew comes first; without Homebrew use npx, without either use sh.
+The simplest way is that the person runs one of these in their own terminal. It asks for the key at a masked prompt and lets them choose. It is the same command for a first install and for an update. On macOS and Linux Homebrew comes first; without Homebrew use npx, without either use sh. On Windows use PowerShell, or npx.
 
 Homebrew:
 
@@ -66,6 +72,12 @@ sh:
 curl -fsSL https://ota.thegram.one/cli/install.sh | sh
 ```
 
+Windows (PowerShell):
+
+```powershell
+irm https://ota.thegram.one/cli/install.ps1 | iex
+```
+
 When you run it yourself it cannot ask. Ask the person first which agents to connect, whether the program may update itself, and whether it may show them their agents at work in Thegram (it adds hooks for that). Then run one of these with the key in the environment (section 2) and their answers:
 
 ```sh
@@ -74,11 +86,17 @@ npx -y thegram@latest setup --agents claude,codex --auto-update on
 curl -fsSL https://ota.thegram.one/cli/install.sh | sh -s -- --agents claude,codex --auto-update on
 ```
 
+In PowerShell the list is quoted, because a bare comma makes two arguments:
+
+```powershell
+& ([scriptblock]::Create((irm https://ota.thegram.one/cli/install.ps1))) --agents 'claude,codex' --auto-update on
+```
+
 `--agents` takes `claude`, `codex`, `omp`, `opencode`, `pi`, `hermes` or `all`. Name every agent the person uses: one that is connected and left out is disconnected. `all` leaves an agent connected by sign-in as it is; name that agent to move it to the program. `--auto-update` and `--hooks` take `on` or `off`; hooks are on unless you say off.
 
-To update only: `~/.thegram/bin/thegram update`. To see what is connected: `~/.thegram/bin/thegram status`. What the program changes and sends: [cli/README.md](cli/README.md). Go on to section 5.
+To update only: `~/.thegram/bin/thegram update`. To see what is connected: `~/.thegram/bin/thegram status`. On Windows the program is `%USERPROFILE%\.thegram\bin\thegram.exe`. What the program changes and sends: [cli/README.md](cli/README.md). Go on to section 5.
 
-## 4. By hand: Cursor, Grok, Muse, apps on Windows and other hosts
+## 4. By hand: Cursor, Grok, Muse and other hosts
 
 There is one endpoint, `https://vault.thegram.one/mcp` (Streamable HTTP), and the key goes as `Authorization: Bearer <key>`. Use the host's own documented way to add a remote MCP server by URL with a custom header, and enter:
 

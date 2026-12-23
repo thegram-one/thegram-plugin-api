@@ -12,6 +12,9 @@ import (
 const (
 	soonest   = 2 * time.Second
 	waitEvent = "Wait"
+
+	entryVariable  = "CLAUDE_CODE_ENTRYPOINT"
+	inClaudeWindow = "cli"
 )
 
 var talkEvents = []string{"SessionStart", "UserPromptSubmit", "PostToolUse", "PostToolUseFailure"}

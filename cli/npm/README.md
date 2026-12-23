@@ -1,6 +1,6 @@
 # Thegram CLI
 
-One program that connects the coding agents on a computer to [Thegram](https://thegram.one) with one API key: Claude Code, Codex, OMP, OpenCode, Pi and Hermes. macOS and Linux.
+One program that connects the coding agents on a computer to [Thegram](https://thegram.one) with one API key: Claude Code, Codex, OMP, OpenCode, Pi and Hermes. macOS, Linux and Windows.
 
 ```sh
 npx -y thegram@latest

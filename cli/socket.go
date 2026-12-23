@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -76,8 +75,6 @@ func agentProcess() int {
 	}
 	return os.Getppid()
 }
-
-func alive(process int) bool { return !errors.Is(syscall.Kill(process, 0), syscall.ESRCH) }
 
 func sharedSession(agent, key string, process int) string {
 	_, started := lookUp(process)
@@ -406,7 +403,7 @@ func (h home) hook(in io.Reader, out io.Writer) {
 
 func (h home) waitForTalk(in io.Reader, out io.Writer) (code int) {
 	heard := happening{At: time.Now().UnixMicro()}
-	if json.NewDecoder(in).Decode(&heard) != nil {
+	if json.NewDecoder(in).Decode(&heard) != nil || os.Getenv(entryVariable) != inClaudeWindow {
 		return 0
 	}
 	heard.Event = waitEvent

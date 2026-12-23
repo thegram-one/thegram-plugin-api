@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -67,7 +68,7 @@ func TestOnlyOurEntryOfAConfigChanges(t *testing.T) {
 			if got, _ := os.ReadFile(path); string(got) != each.removed {
 				t.Fatalf("removed:\n%s\nwant:\n%s", got, each.removed)
 			}
-			if held, _ := os.Stat(path); held.Mode().Perm() != 0o640 {
+			if held, _ := os.Stat(path); runtime.GOOS != "windows" && held.Mode().Perm() != 0o640 {
 				t.Fatalf("mode %v", held.Mode())
 			}
 		})
@@ -91,9 +92,10 @@ func TestABrokenConfigIsLeftAlone(t *testing.T) {
 
 func TestHowAnEntryIsConnected(t *testing.T) {
 	h := home{"/u/.thegram"}
+	own := string(quoted(h.program()))
 	for raw, want := range map[string]link{
-		`{"command":"/u/.thegram/bin/thegram","args":["mcp","claude"]}`:                    linked,
-		`{"command":["/u/.thegram/bin/thegram","mcp","opencode"]}`:                         linked,
+		`{"command":` + own + `,"args":["mcp","claude"]}`:                                  linked,
+		`{"command":[` + own + `,"mcp","opencode"]}`:                                       linked,
 		`{"url":"https://vault.thegram.one/mcp","headers":{"authorization":"Bearer tgk"}}`: linkedByKey,
 		`{"url":"https://vault.thegram.one/mcp"}`:                                          linkedByOAuth,
 		`{"command":"npx","args":["mcp-remote","https://vault.thegram.one/mcp"],"env":{}}`: linkedByKey,
@@ -136,6 +138,7 @@ func TestSignInConnectionsAreReplacedOnlyWhenNamed(t *testing.T) {
 func TestAnAgentIsFoundInsideItsDesktopApp(t *testing.T) {
 	user, bare := t.TempDir(), t.TempDir()
 	t.Setenv("HOME", user)
+	t.Setenv("USERPROFILE", user)
 	t.Setenv("PATH", bare)
 	put := func(said string, age time.Duration, parts ...string) {
 		t.Helper()
@@ -143,7 +146,7 @@ func TestAnAgentIsFoundInsideItsDesktopApp(t *testing.T) {
 		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 			t.Fatal(err)
 		}
-		if err := os.WriteFile(path, []byte("#!/bin/sh\necho "+said+"\n"), 0o700); err != nil {
+		if err := os.WriteFile(path, []byte(saying(said, 0)), 0o700); err != nil {
 			t.Fatal(err)
 		}
 		if at := time.Now().Add(-age); os.Chtimes(path, at, at) != nil {
@@ -153,18 +156,16 @@ func TestAnAgentIsFoundInsideItsDesktopApp(t *testing.T) {
 	if reach("claude") {
 		t.Fatal("found where nothing is installed")
 	}
-	versions := []string{"Library", "Application Support", "Claude", "claude-code"}
-	program := []string{"claude.app", "Contents", "MacOS", "claude"}
-	put("old", time.Hour, append(append(versions[:4:4], "2.1.99", "a1"), program...)...)
-	put("new", time.Minute, append(append(versions[:4:4], "2.1.345", "b2"), program...)...)
+	put("old", time.Hour, inDesktopApp("2.1.99")...)
+	put("new", time.Minute, inDesktopApp("2.1.345")...)
 	if !reach("claude") {
 		t.Fatal("the program inside the desktop app was not found")
 	}
 	if said, err := run("", "claude"); err != nil || said != "new\n" {
 		t.Fatalf("ran %q (%v)", said, err)
 	}
-	own := filepath.Join(bare, "claude")
-	if err := os.WriteFile(own, []byte("#!/bin/sh\necho own\n"), 0o700); err != nil {
+	own := filepath.Join(bare, "claude"+filepath.Ext(programName))
+	if err := os.WriteFile(own, []byte(saying("own", 0)), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if said, err := run("", "claude"); !reach("claude") || err != nil || said != "own\n" {

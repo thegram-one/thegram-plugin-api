@@ -17,7 +17,7 @@ func buildProgram(t *testing.T, version, path string) {
 
 func TestThePackageAndTheInstalledProgramSettleOnTheNewest(t *testing.T) {
 	dir := t.TempDir()
-	older, newer := filepath.Join(dir, "older"), filepath.Join(dir, "newer")
+	older, newer := filepath.Join(dir, "older"+filepath.Ext(programName)), filepath.Join(dir, "newer"+filepath.Ext(programName))
 	buildProgram(t, "0.9.0", older)
 	buildProgram(t, "0.10.0", newer)
 	for name, each := range map[string]struct {

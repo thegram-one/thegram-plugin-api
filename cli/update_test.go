@@ -25,7 +25,7 @@ type fakeOTA struct {
 	fetched  int
 }
 
-func program(version string) string { return "#!/bin/sh\necho " + version + "\n" }
+func program(version string) string { return saying(version, 0) }
 
 func sum(text string) string {
 	digest := sha256.Sum256([]byte(text))
@@ -147,7 +147,7 @@ func TestABadReleaseLeavesTheProgram(t *testing.T) {
 			f.publish(2, "2", program("2"), nil)
 			f.files[sum(program("2"))] = program("2") + "more"
 		},
-		"does not start":       func(f *fakeOTA) { f.publish(2, "2", "#!/bin/sh\nexit 3\n", nil) },
+		"does not start":       func(f *fakeOTA) { f.publish(2, "2", saying("", 3), nil) },
 		"says another version": func(f *fakeOTA) { f.publish(2, "2", program("7"), nil) },
 		"made for the apps":    func(f *fakeOTA) { f.publish(2, "2", program("2"), func(m map[string]any) { m["platform"] = "mac" }) },
 		"on another channel":   func(f *fakeOTA) { f.publish(2, "2", program("2"), func(m map[string]any) { m["channel"] = "beta" }) },

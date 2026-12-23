@@ -209,8 +209,9 @@ func talkingHome(t *testing.T) (h home, environment []string, say func(note)) {
 
 func TestTheHooksOfASessionCarryTheWordsAndWakeIt(t *testing.T) {
 	h, environment, say := talkingHome(t)
+	environment = append(environment, entryVariable+"="+inClaudeWindow)
 	hook := func(command, event string) (out string, code int) {
-		running := exec.Command("/bin/sh", "-c", command)
+		running := throughShell(command)
 		var said strings.Builder
 		running.Env, running.Stdin, running.Stdout, running.Stderr = environment, strings.NewReader(event), &said, &said
 		if err := running.Run(); err != nil && running.ProcessState == nil {
@@ -259,6 +260,12 @@ func TestTheHooksOfASessionCarryTheWordsAndWakeIt(t *testing.T) {
 	if woken, code := hook(h.wakeCommand(), `{"hook_event_name":"Stop"}`); code != 2 || !strings.Contains(woken, `"request_id":"a-c3"`) {
 		t.Errorf("woken with code %d: %s", code, woken)
 	}
+	environment = append(environment, entryVariable+"=sdk-cli")
+	say(said("c4"))
+	began := time.Now()
+	if woken, code := hook(h.wakeCommand(), `{"hook_event_name":"Stop"}`); code != 0 || woken != "" || time.Since(began) > 5*time.Second {
+		t.Errorf("a run that ends by itself was held for %v with code %d: %s", time.Since(began), code, woken)
+	}
 }
 
 func TestAWatchedAgentHearsTheWordsByItself(t *testing.T) {
@@ -302,13 +309,14 @@ func TestTheHooksOfConnectedAgentsAreRenewedOnceAfterAnUpdate(t *testing.T) {
 	h, _, _ := hookedHome(t)
 	bin, dir := t.TempDir(), t.TempDir()
 	for _, name := range []string{"omp", "pi"} {
-		if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/sh\necho '{}'\n"), 0o700); err != nil {
+		if err := os.WriteFile(filepath.Join(bin, name+filepath.Ext(programName)), []byte(saying("{}", 0)), 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}
 	t.Setenv("HOME", dir)
+	t.Setenv("USERPROFILE", dir)
 	t.Setenv("PI_CODING_AGENT_DIR", "")
-	t.Setenv("PATH", bin+":/usr/bin:/bin")
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	if err := ompEntry(h); err != nil {
 		t.Fatal(err)
 	}

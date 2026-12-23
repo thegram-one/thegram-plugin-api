@@ -17,7 +17,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -178,7 +177,7 @@ func (h home) advance(ctx context.Context, state *updateState) (string, error) {
 	if err := probe(ctx, candidate, next.Version); err != nil {
 		return "", fmt.Errorf("release %s did not start here, so %s stays: %w", next.Version, release, err)
 	}
-	if err := os.Rename(candidate, h.program()); err != nil {
+	if err := swapProgram(candidate, h.program()); err != nil {
 		return "", err
 	}
 	accept()
@@ -201,7 +200,7 @@ func (h home) download(ctx context.Context, url, sum string, size int64) (path s
 	if response.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("the program download answered HTTP %d", response.StatusCode)
 	}
-	file, err := os.CreateTemp(filepath.Dir(h.program()), ".thegram-*")
+	file, err := os.CreateTemp(filepath.Dir(h.program()), ".thegram-*"+filepath.Ext(programName))
 	if err != nil {
 		return "", err
 	}
@@ -263,7 +262,7 @@ func (h home) updateBehind() {
 		return
 	}
 	command := exec.Command(h.program(), "update", "--quiet")
-	command.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	command.SysProcAttr = apart()
 	if command.Start() == nil {
 		_ = command.Process.Release()
 	}
