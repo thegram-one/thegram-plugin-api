@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.20.0 — 2026-12-23
+
+- Skill: copied from `thegram-vault` 8137b496 (#1036; `SKILL.md` 481a953a…, `WORK.md` 736a6b3a…). `WORK.md`: a task is work one run can take and close on its own, and what a run does itself in one go is lines of the task's `steps`. Setting a task `active` needs no `base_revision` and holds it for two hours, extended by every call; `E_TASK_HELD` says another run has it. One edit closes it, with no evidence, handoff or comment. A missing credential, spend or term is a `blocker` record instead of a task, and work that repeats is written as a skill. `SKILL.md`: a record with `standing: doubted` is corrected or confirmed by the work that uses it; there is no queue to settle.
+- Released together with the Codex/ChatGPT plugin. The Claude plugin (5.18.1, its own bundled skill) and the Gemini registration (5.18.0) have nothing to ship for this change and keep their versions. Key permissions are unchanged.
+
 ## Thegram CLI 0.3.0 — 2026-12-22
 
 - New: see your agents at work in Thegram. `thegram setup` adds hooks to Claude Code, Codex, OMP, OpenCode and Pi that report working, waiting or idle, the kind of work in one word, the folder's name and the subagents. Commands, file contents and conversations are not sent. `--hooks off` leaves them out, and `thegram uninstall` removes them.
