@@ -32,6 +32,8 @@ func ownProgram() (string, error) {
 	return filepath.EvalSymlinks(own)
 }
 
+// useNewest hands over to the installed program when that is newer. Only setup and update put this one in its place:
+// every running agent depends on that file, and any other command may come from a build somebody is trying out.
 func (h home) useNewest(args []string) error {
 	own, err := ownProgram()
 	if err != nil {
@@ -42,13 +44,11 @@ func (h home) useNewest(args []string) error {
 		return nil
 	}
 	said, err := exec.Command(held, "version").Output()
-	if err != nil {
-		return h.copyProgram(own)
-	}
-	switch compareVersions(strings.TrimSpace(string(said)), release) {
-	case 1:
+	differs := compareVersions(strings.TrimSpace(string(said)), release)
+	switch installs := len(args) > 0 && (args[0] == "setup" || args[0] == "update"); {
+	case err == nil && differs > 0:
 		return become(held, args)
-	case -1:
+	case installs && (err != nil || differs < 0):
 		return h.copyProgram(own)
 	}
 	return nil

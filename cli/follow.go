@@ -15,18 +15,20 @@ const (
 func (r *relay) follow() {
 	r.followed = newActivity(r.report)
 	r.followed.hears, r.followed.rests = true, followRest
+	r.followed.reminds, r.did = true, r.followed.didIn
 	r.closing = r.followed.start()
 }
 
 func (a *activity) tellIn(body []byte) []byte {
-	notes := a.take(happening{At: time.Now().UnixMicro(), Event: "PostToolUse", Takes: true}).Notes
-	if len(notes) == 0 {
+	said := a.take(happening{At: time.Now().UnixMicro(), Event: "PostToolUse", Takes: true})
+	text := stopText(said)
+	if text == "" {
 		return body
 	}
-	if told, err := withText(body, talkText(notes)); err == nil {
+	if told, err := withText(body, text); err == nil {
 		return told
 	}
-	a.keep(notes)
+	a.keep(said.Notes)
 	return body
 }
 

@@ -21,12 +21,12 @@ func TestThePackageAndTheInstalledProgramSettleOnTheNewest(t *testing.T) {
 	buildProgram(t, "0.9.0", older)
 	buildProgram(t, "0.10.0", newer)
 	for name, each := range map[string]struct {
-		packaged, installed, answered, left string
-		settled                             bool
+		packaged, installed, answered, left, updated string
+		settled                                      bool
 	}{
-		"the installed one updated itself": {older, newer, "0.10.0", "0.10.0", true},
-		"the package was upgraded":         {newer, older, "0.10.0", "0.10.0", true},
-		"setup has not run yet":            {newer, older, "0.10.0", "0.9.0", false},
+		"the installed one updated itself": {older, newer, "0.10.0", "0.10.0", "0.10.0", true},
+		"the package was upgraded":         {newer, older, "0.10.0", "0.9.0", "0.10.0", true},
+		"setup has not run yet":            {newer, older, "0.10.0", "0.9.0", "0.9.0", false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := home{t.TempDir()}
@@ -38,20 +38,28 @@ func TestThePackageAndTheInstalledProgramSettleOnTheNewest(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			says := func(program string) string {
-				command := exec.Command(program, "version")
+			run := func(program, asked string) (string, error) {
+				command := exec.Command(program, asked)
 				command.Env = append(os.Environ(), "THEGRAM_HOME="+h.dir)
 				said, err := command.CombinedOutput()
+				return strings.TrimSpace(string(said)), err
+			}
+			says := func(program string) string {
+				said, err := run(program, "version")
 				if err != nil {
 					t.Fatalf("%v: %s", err, said)
 				}
-				return strings.TrimSpace(string(said))
+				return said
 			}
 			if answered := says(each.packaged); answered != each.answered {
 				t.Errorf("the package answered as %s", answered)
 			}
 			if left := says(h.program()); left != each.left {
-				t.Errorf("%s was left installed", left)
+				t.Errorf("asked for its version, it left %s installed", left)
+			}
+			_, _ = run(each.packaged, "update")
+			if updated := says(h.program()); updated != each.updated {
+				t.Errorf("the update left %s installed", updated)
 			}
 		})
 	}

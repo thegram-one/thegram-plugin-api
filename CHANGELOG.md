@@ -1,5 +1,10 @@
 # Changelog
 
+## Thegram CLI, next
+
+- New: a person who writes to an agent gets an answer. An agent that read a request and has not answered it is reminded in its next step and when it stops, and one that only said it was on it is asked at the end to say what changed.
+- Fixed: `thegram version`, `thegram status` or any other command of a newer program replaced the installed one, which every running agent uses. Only `thegram setup` and `thegram update` do that now.
+
 ## Thegram CLI 0.4.1 — 2026-12-23
 
 - New: an agent can install it by itself. Without a terminal `thegram setup` no longer stops for `--agents` and `--auto-update`: the first time it connects the agents it finds, and later it keeps what was chosen.

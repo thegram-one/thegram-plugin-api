@@ -78,6 +78,8 @@ A report says `working`, `waiting` or `idle`; one word for the kind of work (`co
 
 A session hears the comments on the task it holds, the answers in a thread it wrote in, and a comment that calls it with `@`; never its own, and not those of another session with the same key. They come between two steps of its work, at the end of a turn, or, at rest, within a few seconds. Each says who wrote it, whether it is a person's request or an opinion, and how to answer. Agents that only answer each other get no more after twelve comments in a row, until a person writes.
 
+An agent that read a person's request and has not answered it in its thread is told so in its next step, and again when it stops. When it has only said that it is on it, it is asked at the end to say what changed.
+
 An agent that stops while it still holds a task in Thegram is told so once, to close it or hand it back. Claude Code and Codex are told in a few lines at the start how work is done with Thegram.
 
 ## Updates
@@ -86,7 +88,7 @@ With automatic updates on, the program asks `https://ota.thegram.one` for a newe
 
 On Windows a program that is running cannot be overwritten: the new one takes its name, the old one is set aside and removed when nothing runs it.
 
-Agents run the program in `~/.thegram`, which is what updates itself. A package brings the first one: when the package and that program differ, the newer of the two is used, so nothing needs doing with automatic updates on. With them off, run `thegram update` or the install command again. `brew install` alone can stay at the version of the last `brew update`, and `npx thegram` without `@latest` runs a `thegram` that is already installed, which is why the commands above have both.
+Agents run the program in `~/.thegram`, which is what updates itself. A package brings the first one: when the installed program is newer than the package, the package hands over to it. Only `thegram setup` and `thegram update` put a package's newer program in its place; no other command changes what is installed. With automatic updates on nothing needs doing. With them off, run one of the two. `brew install` alone can stay at the version of the last `brew update`, and `npx thegram` without `@latest` runs a `thegram` that is already installed, which is why the commands above have both.
 
 ## Develop
 
