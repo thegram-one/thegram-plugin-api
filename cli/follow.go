@@ -11,7 +11,6 @@ const (
 	followRest = 2 * time.Minute
 )
 
-// follow stands in for the hooks of an agent that has none: its calls to Thegram show it at work, and their answers bring it the comments.
 func (r *relay) follow() {
 	r.followed = newActivity(r.report)
 	r.followed.hears, r.followed.rests = true, followRest

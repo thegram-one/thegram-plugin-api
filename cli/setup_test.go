@@ -26,7 +26,6 @@ func acceptingServer(t *testing.T) *httptest.Server {
 	return server
 }
 
-// agentsShell runs the program as an agent does: with no terminal, on a computer that has the given agents.
 func agentsShell(t *testing.T, present ...string) (h home, omp string, thegram func(key string, args ...string) (string, error)) {
 	t.Helper()
 	server := acceptingServer(t)

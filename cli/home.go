@@ -38,7 +38,6 @@ func openHome() (home, error) {
 	usual := home{filepath.Join(user, ".thegram")}
 	if own, err := os.Executable(); err == nil {
 		if own, err = filepath.EvalSymlinks(own); err == nil && filepath.Base(filepath.Dir(own)) == "bin" {
-			// The agents were given the usual path, which a home folder behind a link spells differently.
 			if beside := (home{filepath.Dir(filepath.Dir(own))}); beside.installed() && beside.dir != realPath(usual.dir) {
 				return beside, nil
 			}
