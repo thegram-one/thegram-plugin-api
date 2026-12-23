@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/tailscale/hujson"
 )
@@ -129,5 +130,44 @@ func TestSignInConnectionsAreReplacedOnlyWhenNamed(t *testing.T) {
 	}
 	if got := pluginLink([]plugin{{PluginID: "thegram-cloud@thegram-cloud"}}); got != unlinked {
 		t.Errorf("a disabled plugin: %d", got)
+	}
+}
+
+func TestAnAgentIsFoundInsideItsDesktopApp(t *testing.T) {
+	user, bare := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", user)
+	t.Setenv("PATH", bare)
+	put := func(said string, age time.Duration, parts ...string) {
+		t.Helper()
+		path := filepath.Join(append([]string{user}, parts...)...)
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte("#!/bin/sh\necho "+said+"\n"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if at := time.Now().Add(-age); os.Chtimes(path, at, at) != nil {
+			t.Fatal("time not set")
+		}
+	}
+	if reach("claude") {
+		t.Fatal("found where nothing is installed")
+	}
+	versions := []string{"Library", "Application Support", "Claude", "claude-code"}
+	program := []string{"claude.app", "Contents", "MacOS", "claude"}
+	put("old", time.Hour, append(append(versions[:4:4], "2.1.99", "a1"), program...)...)
+	put("new", time.Minute, append(append(versions[:4:4], "2.1.345", "b2"), program...)...)
+	if !reach("claude") {
+		t.Fatal("the program inside the desktop app was not found")
+	}
+	if said, err := run("", "claude"); err != nil || said != "new\n" {
+		t.Fatalf("ran %q (%v)", said, err)
+	}
+	own := filepath.Join(bare, "claude")
+	if err := os.WriteFile(own, []byte("#!/bin/sh\necho own\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if said, err := run("", "claude"); !reach("claude") || err != nil || said != "own\n" {
+		t.Fatalf("the installed command does not come first: %q (%v)", said, err)
 	}
 }

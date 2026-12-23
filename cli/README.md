@@ -2,14 +2,15 @@
 
 One program that connects the coding agents on a computer to [Thegram](https://thegram.one) with one API key: Claude Code, Codex, OMP, OpenCode, Pi and Hermes. macOS and Linux.
 
+Install it and update it with the same command:
+
 ```sh
-brew install thegram-one/tap/thegram
-thegram setup
+brew update && brew install thegram-one/tap/thegram && thegram setup
 ```
 
-With Node.js instead: `npx thegram`. With neither: `curl -fsSL https://ota.thegram.one/cli/install.sh | sh`, or take the program from the [releases](https://github.com/thegram-one/thegram-plugin-api/releases) and run `./thegram setup`.
+Without Homebrew: `npx -y thegram@latest`. Without either: `curl -fsSL https://ota.thegram.one/cli/install.sh | sh`, or take the program from the [releases](https://github.com/thegram-one/thegram-plugin-api/releases) and run `./thegram setup`.
 
-It looks for the agents that are installed, asks for one API key (**Settings > Connect AI** at https://vault.thegram.one/), and lets you choose which agents to connect and whether it updates itself. Nothing is changed before you have chosen.
+It looks for the agents that are installed, the Claude Code inside the Claude desktop app and the Codex inside the ChatGPT desktop app included (macOS), asks for one API key (**Settings > Connect AI** at https://vault.thegram.one/), and lets you choose which agents to connect and whether it updates itself. Nothing is changed before you have chosen.
 
 | Command | |
 | --- | --- |
@@ -60,7 +61,7 @@ An agent that stops while it still holds a task in Thegram is told so once, to c
 
 With automatic updates on, the program asks `https://ota.thegram.one` for a newer release when an agent starts it, at most once an hour and without holding the agent up. A release is installed only when it is signed with Thegram's release key, is newer than the one installed, and starts and reaches Thegram on this computer. Otherwise the installed program stays, and `thegram status` says why. Running sessions keep the program they started with.
 
-Agents run the program in `~/.thegram`, which is what updates itself. A package brings the first one: when the package and that program differ, the newer of the two is used, so `brew upgrade` is not needed with automatic updates on and works with them off.
+Agents run the program in `~/.thegram`, which is what updates itself. A package brings the first one: when the package and that program differ, the newer of the two is used, so nothing needs doing with automatic updates on. With them off, run `thegram update` or the install command again. `brew install` alone can stay at the version of the last `brew update`, and `npx thegram` without `@latest` runs a `thegram` that is already installed, which is why the commands above have both.
 
 ## Develop
 
