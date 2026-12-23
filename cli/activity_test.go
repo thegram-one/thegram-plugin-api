@@ -307,6 +307,29 @@ func TestAWatchedAgentIsOneSessionFromItsStartToItsEnd(t *testing.T) {
 	}
 }
 
+func TestAConversationOpenedAgainGoesByTheSameName(t *testing.T) {
+	named := func(heard ...happening) string {
+		window := newActivity((&reports{}).send)
+		for at, each := range heard {
+			each.At = int64(at + 1)
+			window.take(each)
+		}
+		told, _ := window.current()
+		return told.Conversation
+	}
+	talk := happening{Event: "UserPromptSubmit", Session: "0198-talk", Place: "/work/shop"}
+	first, again := named(talk), named(happening{Event: "SessionStart", Source: "resume", Session: talk.Session, Place: talk.Place})
+	if len(first) != 32 || strings.Contains(first, "0198") || again != first {
+		t.Errorf("%q, and opened again %q", first, again)
+	}
+	if other := named(talk, happening{Event: "UserPromptSubmit", Session: "0199-new", Place: talk.Place}); other == first || other == "" {
+		t.Errorf("a new conversation in the same window goes by %q", other)
+	}
+	if none := named(happening{Event: "UserPromptSubmit", Place: talk.Place}); none != "" {
+		t.Errorf("one its agent has no name for goes by %q", none)
+	}
+}
+
 func TestEachConversationOfOneAppIsItsOwnSession(t *testing.T) {
 	apart := []*listening{}
 	for _, place := range []string{"/work/shop", "/work/shop", "/work/site"} {

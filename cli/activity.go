@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"slices"
@@ -121,10 +123,21 @@ type report struct {
 	Hears   bool     `json:"hears,omitempty"`
 	Heard   []string `json:"heard,omitempty"`
 	Reminds bool     `json:"reminds,omitempty"`
+	// Conversation is the same after its agent was closed and opened again, so what it was doing stays its own.
+	Conversation string `json:"conversation,omitempty"`
+}
+
+// conversationOf names a conversation without telling the server what its agent calls it.
+func conversationOf(session string) string {
+	if session == "" {
+		return ""
+	}
+	digest := sha256.Sum256([]byte("thegram-conversation\x00" + session))
+	return hex.EncodeToString(digest[:16])
 }
 
 func (r report) same(other report) bool {
-	return r.State == other.State && r.What == other.What && r.Place == other.Place && slices.Equal(r.Helpers, other.Helpers)
+	return r.State == other.State && r.What == other.What && r.Place == other.Place && r.Conversation == other.Conversation && slices.Equal(r.Helpers, other.Helpers)
 }
 
 type heldTask struct {
@@ -149,13 +162,14 @@ func (r refusedReport) Error() string {
 }
 
 type turn struct {
-	at     int64
-	heard  time.Time
-	state  string
-	what   string
-	place  string
-	tool   bool
-	called bool
+	session string
+	at      int64
+	heard   time.Time
+	state   string
+	what    string
+	place   string
+	tool    bool
+	called  bool
 }
 
 func (t *turn) rank() int { return slices.Index([]string{idle, working, waiting}, t.state) }
@@ -250,7 +264,7 @@ func (a *activity) apply(heard happening) {
 	if state == "" || held != nil && !held.called && (called || heard.At < held.at) {
 		return
 	}
-	next := &turn{at: heard.At, heard: time.Now(), state: state, what: what, place: placeOf(heard.Place), tool: heard.Event == "PreToolUse", called: called}
+	next := &turn{session: heard.Session, at: heard.At, heard: time.Now(), state: state, what: what, place: placeOf(heard.Place), tool: heard.Event == "PreToolUse", called: called}
 	if next.place == "" && held != nil {
 		next.place = held.place
 	}
@@ -278,7 +292,7 @@ func (a *activity) applyHelper(heard happening) {
 	}
 	if heard.Event == "SubagentStart" {
 		if len(a.turns) == 0 {
-			a.turns[heard.Session] = &turn{heard: time.Now(), state: working, what: "helper", place: placeOf(heard.Place), tool: true}
+			a.turns[heard.Session] = &turn{session: heard.Session, heard: time.Now(), state: working, what: "helper", place: placeOf(heard.Place), tool: true}
 		}
 		if at < 0 && len(a.helpers) < helpersMost {
 			a.helpers = append(slices.Clone(a.helpers), helper{ID: heard.Helper, Name: shown(heard.Kind), State: working})
@@ -318,7 +332,7 @@ func (a *activity) current() (report, bool) {
 	if first == nil {
 		return report{}, false
 	}
-	return report{State: first.state, What: first.what, Place: first.place, Helpers: a.helpers}, true
+	return report{State: first.state, What: first.what, Place: first.place, Helpers: a.helpers, Conversation: conversationOf(first.session)}, true
 }
 
 func (a *activity) run(ctx context.Context) {

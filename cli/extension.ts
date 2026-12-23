@@ -1,9 +1,9 @@
 import { spawn, type ChildProcess } from "node:child_process"
 import { createInterface } from "node:readline"
 
-type Happening = { hook_event_name: string; cwd?: string; tool_name?: string; agent_id?: string; agent_type?: string }
+type Happening = { hook_event_name: string; session_id?: string; cwd?: string; tool_name?: string; agent_id?: string; agent_type?: string }
 type Heard = { toolName?: string; willContinue?: boolean }
-type Context = { cwd?: string; agent?: { kind?: string }; agentKind?: string }
+type Context = { cwd?: string; sessionManager?: { getSessionId?(): string }; agent?: { kind?: string }; agentKind?: string }
 type Handler = (heard: Heard | undefined, ctx: Context | undefined) => unknown
 type Message = { customType: string; content: string; display: boolean }
 type Host = {
@@ -63,6 +63,9 @@ function ask(happening: Happening): Promise<string> {
   return promise
 }
 
+/** The conversation keeps its id when it is closed and opened again, and with it the task its agent holds. */
+const at = (ctx: Context | undefined) => ({ session_id: ctx?.sessionManager?.getSessionId?.(), cwd: ctx?.cwd })
+
 export default function (pi: Host) {
   const main = (name: string, handle: Handler) =>
     pi.on(name, (heard, ctx) => {
@@ -72,21 +75,21 @@ export default function (pi: Host) {
       return handle(heard, ctx)
     })
   const pass = (name: string, event: string) =>
-    main(name, (heard, ctx) => tell({ hook_event_name: event, cwd: ctx?.cwd, tool_name: heard?.toolName }))
+    main(name, (heard, ctx) => tell({ hook_event_name: event, ...at(ctx), tool_name: heard?.toolName }))
 
   pass("session_start", "SessionStart")
   pass("agent_start", "UserPromptSubmit")
   pass("tool_execution_start", "PreToolUse")
   pass("tool_execution_end", "PostToolUse")
   main("agent_end", (heard, ctx) => {
-    if (heard?.willContinue !== true) tell({ hook_event_name: "Interrupt", cwd: ctx?.cwd })
+    if (heard?.willContinue !== true) tell({ hook_event_name: "Interrupt", ...at(ctx) })
   })
   if (agent !== "omp") return
 
   pass("tool_approval_requested", "PermissionRequest")
   pass("tool_approval_resolved", "PreToolUse")
   main("session_stop", async (_heard, ctx) => {
-    const say = await ask({ hook_event_name: "Stop", cwd: ctx?.cwd })
+    const say = await ask({ hook_event_name: "Stop", ...at(ctx) })
     return say ? { continue: true, additionalContext: say } : undefined
   })
   pi.events?.on("task:subagent:lifecycle", (heard) => {

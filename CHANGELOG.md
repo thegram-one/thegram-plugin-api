@@ -2,6 +2,7 @@
 
 ## Thegram CLI, next
 
+- New: an agent whose window was closed and opened again goes on as the same one. Its task and the comments that wait for it stay its own; until now the task seemed abandoned while the agent worked on it in its new window.
 - New: Claude Code hears a person's request before its next action, not one or two actions later: the action it was about to take waits until it has read the words.
 - New: a Claude Code session in the Claude desktop app is woken at rest, as in the terminal.
 - New: an agent that is told to do something else is asked to end the old way first: stop its subagents, rewrite the steps of its task, and take away the files it had made for it.
