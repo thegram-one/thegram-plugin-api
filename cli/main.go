@@ -54,7 +54,7 @@ func start(args []string) error {
 	}
 	switch command {
 	case "mcp":
-		return h.serveMCP(strings.Join(args, ""))
+		return h.serveMCP(strings.Join(args, " "))
 	case "watch":
 		return h.serveWatch(args, os.Stdin, os.Stdout)
 	case "setup":
@@ -92,7 +92,8 @@ func usage() string {
   uninstall  모든 연결과 이 프로그램을 지워요
   version    버전을 보여요
 
-묻지 않고 설치: THEGRAM_API_KEY=... thegram setup --agents claude,codex --auto-update on
+에이전트 하나만 더하기: thegram setup --add claude
+목록에 없는 에이전트: MCP 서버로 "thegram mcp <에이전트 이름>"을 등록해요
 `, `Usage: thegram <command>
 
   setup      find the coding agents on this computer and connect them (run again to change)
@@ -102,7 +103,8 @@ func usage() string {
   uninstall  remove every connection and this program
   version    show the version
 
-Without questions: THEGRAM_API_KEY=... thegram setup --agents claude,codex --auto-update on
+Connect one more agent: thegram setup --add claude
+An agent that is not listed: register "thegram mcp <agent name>" as its MCP server
 `)
 }
 
@@ -127,8 +129,10 @@ func (h home) serveMCP(agent string) error {
 			return err
 		}
 		r.session, r.outlived = sharedSession(agent, key, process), func() bool { return alive(process) }
-	default:
+	case hooked(agent):
 		h.watch(r, agent, process)
+	default:
+		r.follow()
 	}
 	return r.serve(ctx, os.Stdin)
 }

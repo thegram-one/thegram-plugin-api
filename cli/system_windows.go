@@ -158,6 +158,6 @@ func systemKorean() bool {
 	return err == nil && len(languages) > 0 && strings.HasPrefix(languages[0], "ko")
 }
 
-func openPage(page string) {
-	_ = exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "rundll32.exe"), "url.dll,FileProtocolHandler", page).Start()
+func openPage(page string) bool {
+	return exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "rundll32.exe"), "url.dll,FileProtocolHandler", page).Start() == nil
 }

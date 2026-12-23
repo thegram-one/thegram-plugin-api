@@ -20,17 +20,34 @@ It looks for the agents that are installed, the Claude Code inside the Claude de
 | `thegram update` | update now |
 | `thegram uninstall` | remove every connection and the program; run it before you remove the package |
 
-Without questions, for a server or an agent that installs it:
+## Without a terminal
+
+An agent can run it, and so can a server. It then asks nothing: the first time it connects every agent it finds, with hooks and automatic updates on; later it keeps what was chosen.
 
 ```sh
-curl -fsSL https://ota.thegram.one/cli/install.sh | THEGRAM_API_KEY=... sh -s -- --agents claude,codex --auto-update on
+npx -y thegram@latest setup --add claude
 ```
 
-```powershell
-& ([scriptblock]::Create((irm https://ota.thegram.one/cli/install.ps1))) --agents 'claude,codex' --auto-update on
+| Option | |
+| --- | --- |
+| `--add claude,codex` | connects these as well and leaves the others as they are; `none` only installs the program |
+| `--agents claude,codex` | connects exactly these: one that is connected and left out is disconnected; also `all` or `none` |
+| `--auto-update on`, `--hooks on` | or `off` |
+
+The names are `claude`, `codex`, `omp`, `opencode`, `pi` and `hermes`.
+
+The API key is not given to the agent. With a browser on the computer, the program opens a page on `127.0.0.1` where the person enters it, and waits up to five minutes. The page has an address nobody can guess, takes the key only from itself and closes when it has one. On a server, in a container or over SSH, store the key as the secret `THEGRAM_API_KEY` of that environment first.
+
+## An agent that is not on the list
+
+An agent that can start an MCP server on its own computer, such as Grok Bot, adds this one to its settings:
+
+```text
+command    ~/.thegram/bin/thegram   (the full path)
+arguments  mcp "Grok Bot"
 ```
 
-`--agents` takes `claude`, `codex`, `omp`, `opencode`, `pi`, `hermes`, `all` or `none`.
+The name is how it appears in Thegram. The guide for agents has the whole way: https://thegram.one/install/agents.md.
 
 ## What it does to an agent
 
@@ -53,7 +70,7 @@ The key is kept once, in `~/.thegram/credentials` (`%USERPROFILE%\.thegram` on W
 | OMP | yes | yes | yes | yes | yes | `~/.omp/agent/extensions/thegram-cli.ts` |
 | OpenCode | yes | no | no | no | no | `~/.config/opencode/plugins/thegram-cli.js` |
 | Pi | working or idle | no | yes | yes | no | `~/.pi/agent/extensions/thegram-cli.ts` |
-| Hermes | no | no | no | no | no | |
+| Hermes, and an agent that is not on the list | while it uses Thegram | no | with the answer to its next call to Thegram | no | no | no hooks: the program follows its calls |
 
 Each open window is one session in Thegram, also when one app holds several Codex conversations. OpenCode is one session for each project folder.
 
