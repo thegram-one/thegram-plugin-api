@@ -358,7 +358,8 @@ func (a *activity) run(ctx context.Context) {
 			}
 			said := answered{Held: held}
 			if stop.happening.Takes && stop.asked.Err() == nil {
-				said.Owed = a.owes(true)
+				// With subagents at work the turn is over, the work is not.
+				said.Owed = a.owes(len(told.Helpers) == 0)
 				said.Notes = a.hand()
 			}
 			if stopText(said) == "" {

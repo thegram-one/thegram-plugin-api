@@ -264,6 +264,10 @@ func TestTheHooksOfASessionCarryTheWordsAndWakeIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	out, err := session.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := session.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -296,7 +300,8 @@ func TestTheHooksOfASessionCarryTheWordsAndWakeIt(t *testing.T) {
 		t.Errorf("the held call was told %s", held)
 	}
 	say(said("b1"))
-	for heard = ""; heard == ""; time.Sleep(20 * time.Millisecond) {
+	heard = ""
+	for deadline := time.Now().Add(20 * time.Second); heard == "" && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		heard, _ = hook(h.hookCommand(), `{"hook_event_name":"PostToolBatch"}`)
 	}
 	if !strings.Contains(heard, `"hookEventName":"PostToolBatch"`) || !strings.Contains(heard, "a-b1") {
@@ -305,8 +310,15 @@ func TestTheHooksOfASessionCarryTheWordsAndWakeIt(t *testing.T) {
 	if next, _ := hook(h.holdCommand(), `{"hook_event_name":"PreToolUse","tool_name":"Write"}`); next != "" {
 		t.Errorf("the next step was told %s", next)
 	}
+	if stop, _ := hook(h.hookCommand(), `{"hook_event_name":"Stop"}`); !strings.HasPrefix(stop, `{"decision":"block","reason":"A person wrote to this session and has no answer yet`) || !strings.Contains(stop, "a-r1") {
+		t.Errorf("a stop that leaves a person without an answer said %s", stop)
+	}
+	_, _ = io.WriteString(in, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vault_change","arguments":{"op":"comment","action":"reply","thread":"ct_1","text":"On it"}}}`+"\n")
+	if !bufio.NewScanner(out).Scan() {
+		t.Fatal("the answer was not passed on")
+	}
 	say(said("c2"))
-	if stop, _ := hook(h.hookCommand(), `{"hook_event_name":"Stop"}`); !strings.HasPrefix(stop, `{"decision":"block","reason":"New comments in Thegram`) {
+	if stop, _ := hook(h.hookCommand(), `{"hook_event_name":"Stop"}`); !strings.HasPrefix(stop, `{"decision":"block","reason":"New comments in Thegram`) || strings.Contains(stop, "a-r1") {
 		t.Errorf("the stop said %s", stop)
 	}
 	if stop, _ := hook(h.hookCommand(), `{"hook_event_name":"Stop"}`); stop != "" {

@@ -187,6 +187,22 @@ func TestAnAgentWhoseHelpersAreAtWorkIsNotAskedToCloseItsTask(t *testing.T) {
 		if held := a.stop(context.Background(), happening{At: 5, Event: "Stop"}).Held; len(held) != 1 {
 			t.Errorf("held %v", held)
 		}
+		request := said("c1")
+		request.Person, request.Request = true, true
+		r.write(request)
+		time.Sleep(beatEvery)
+		a.take(happening{At: 6, Event: "PostToolUse", Takes: true})
+		a.did(deed{Answers: request.Thread}, true)
+		time.Sleep(time.Second)
+		a.did(deed{Writes: true}, true)
+		a.hear(happening{At: 7, Event: "SubagentStart", Helper: "h2"})
+		if owed := a.stop(context.Background(), happening{At: 8, Event: "Stop", Takes: true}).Owed; owed != "" {
+			t.Errorf("asked for the outcome before the helper is through: %s", owed)
+		}
+		a.hear(happening{At: 9, Event: "SubagentStop", Helper: "h2"})
+		if owed := a.stop(context.Background(), happening{At: 10, Event: "Stop", Takes: true}).Owed; !strings.Contains(owed, `"done-c1"`) {
+			t.Errorf("not asked for the outcome: %q", owed)
+		}
 	})
 }
 
