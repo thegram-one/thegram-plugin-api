@@ -148,6 +148,38 @@ func TestAnAgentAtRestIsWokenAndOneAtWorkIsNot(t *testing.T) {
 	})
 }
 
+func TestAPersonsRequestIsHeardInPlaceOfTheCallsOfOneStep(t *testing.T) {
+	r := &reports{}
+	watched(t, r, func(a *activity) {
+		before := func(at int64, helper string) answered {
+			return a.take(happening{At: at, Event: "PreToolUse", Tool: "Write", Takes: true, Holds: true, Helper: helper})
+		}
+		request := said("c2")
+		request.Person, request.Request = true, true
+		r.write(said("c1"))
+		a.hear(happening{At: 1, Event: "UserPromptSubmit"})
+		time.Sleep(3 * time.Second)
+		if got := before(2, ""); got.Hold || len(got.Notes) != 0 {
+			t.Errorf("an opinion held a call back: %+v", got)
+		}
+		r.write(request)
+		time.Sleep(beatEvery)
+		if got := before(3, "h1"); got.Hold || len(got.Notes) != 0 {
+			t.Errorf("a helper was told: %+v", got)
+		}
+		if got := before(4, ""); !got.Hold || !slices.Equal(ids(got.Notes), []string{"c1", "c2"}) {
+			t.Errorf("%+v", got)
+		}
+		if got := before(5, ""); !got.Hold || len(got.Notes) != 0 {
+			t.Errorf("the next call of the step: %+v", got)
+		}
+		a.take(happening{At: 6, Event: "PostToolUse", Takes: true})
+		if got := before(7, ""); got.Hold {
+			t.Errorf("the next step is held too: %+v", got)
+		}
+	})
+}
+
 func TestTheServerSaysHowSoonToAskAgain(t *testing.T) {
 	r := &reports{}
 	watched(t, r, func(a *activity) {
@@ -180,6 +212,13 @@ func TestTheWordsSayWhoseTheyAreAndHowToAnswer(t *testing.T) {
 			t.Errorf("%s\nlacks %s", text, want)
 		}
 	}
+	if !strings.Contains(text, requestText) || strings.Contains(talkText([]note{said("c1")}), requestText) {
+		t.Error("only a person's request is work to do and to answer")
+	}
+	request := note{ID: "c3", Person: true, Request: true, Do: "Do it now."}
+	if told := talkText([]note{request}); !strings.HasSuffix(told, "\n  Do it now.") {
+		t.Errorf("the server's own words are not the last ones: %s", told)
+	}
 	if talkText(nil) != "" {
 		t.Error("no words are still words")
 	}
@@ -209,7 +248,7 @@ func talkingHome(t *testing.T) (h home, environment []string, say func(note)) {
 
 func TestTheHooksOfASessionCarryTheWordsAndWakeIt(t *testing.T) {
 	h, environment, say := talkingHome(t)
-	environment = append(environment, entryVariable+"="+inClaudeWindow)
+	environment = append(environment, entryVariable+"=claude-desktop")
 	hook := func(command, event string) (out string, code int) {
 		running := throughShell(command)
 		var said strings.Builder
@@ -245,6 +284,26 @@ func TestTheHooksOfASessionCarryTheWordsAndWakeIt(t *testing.T) {
 	}
 	if !strings.HasPrefix(heard, `{"hookSpecificOutput":{"additionalContext":"New comments in Thegram for this session:\n- Codex · Roy, another agent's opinion`) || !strings.Contains(heard, `"hookEventName":"PostToolUse"`) {
 		t.Errorf("the tool hook said %s", heard)
+	}
+	request := said("r1")
+	request.Person, request.Request = true, true
+	say(request)
+	var held string
+	for deadline := time.Now().Add(20 * time.Second); held == "" && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		held, _ = hook(h.holdCommand(), `{"hook_event_name":"PreToolUse","tool_name":"Write"}`)
+	}
+	if !strings.HasPrefix(held, `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"New comments in Thegram`) || !strings.Contains(held, "a-r1") || !strings.Contains(held, heldText) {
+		t.Errorf("the held call was told %s", held)
+	}
+	say(said("b1"))
+	for heard = ""; heard == ""; time.Sleep(20 * time.Millisecond) {
+		heard, _ = hook(h.hookCommand(), `{"hook_event_name":"PostToolBatch"}`)
+	}
+	if !strings.Contains(heard, `"hookEventName":"PostToolBatch"`) || !strings.Contains(heard, "a-b1") {
+		t.Errorf("after the step: %s", heard)
+	}
+	if next, _ := hook(h.holdCommand(), `{"hook_event_name":"PreToolUse","tool_name":"Write"}`); next != "" {
+		t.Errorf("the next step was told %s", next)
 	}
 	say(said("c2"))
 	if stop, _ := hook(h.hookCommand(), `{"hook_event_name":"Stop"}`); !strings.HasPrefix(stop, `{"decision":"block","reason":"New comments in Thegram`) {

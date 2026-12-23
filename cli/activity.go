@@ -41,6 +41,7 @@ type happening struct {
 	Kind    string `json:"agent_type,omitempty"`
 	Round   int    `json:"round,omitempty"`
 	Takes   bool   `json:"takes,omitempty"`
+	Holds   bool   `json:"holds,omitempty"`
 }
 
 func (e happening) asks() bool { return e.Event == "Stop" && e.Helper == "" }
@@ -132,6 +133,7 @@ type answered struct {
 	Notes []note     `json:"notes,omitempty"`
 	Every int        `json:"every,omitempty"`
 	Say   string     `json:"say,omitempty"`
+	Hold  bool       `json:"hold,omitempty"`
 }
 
 type refusedReport struct{ code int }
@@ -170,6 +172,7 @@ type activity struct {
 	helpers []helper
 	notes   []note
 	handed  []string
+	holds   time.Time
 	every   time.Duration
 	waiter  int
 	changed chan struct{}
@@ -192,6 +195,9 @@ func (a *activity) start() (stop func()) {
 func (a *activity) take(heard happening) answered {
 	if !heard.asks() {
 		a.hear(heard)
+		if heard.Holds && heard.Helper == "" {
+			return a.hold()
+		}
 		if heard.Takes && heard.Helper == "" && slices.Contains(talkEvents, heard.Event) {
 			return answered{Notes: a.hand()}
 		}
@@ -222,6 +228,9 @@ func (a *activity) hear(heard happening) {
 }
 
 func (a *activity) apply(heard happening) {
+	if heard.Event != "PreToolUse" && heard.Event != "PermissionRequest" {
+		a.holds = time.Time{}
+	}
 	state, what := heard.state()
 	held := a.turns[heard.Session]
 	if state == "" || held != nil && heard.At < held.at {
@@ -325,7 +334,9 @@ func (a *activity) run(ctx context.Context) {
 			if !started {
 				told.State = working
 			}
-			held := slices.DeleteFunc(tell(told), func(each heldTask) bool { return time.Since(reminded[each.Ref]) < remindGap })
+			held := slices.DeleteFunc(tell(told), func(each heldTask) bool {
+				return len(told.Helpers) > 0 || time.Since(reminded[each.Ref]) < remindGap
+			})
 			for _, each := range held {
 				reminded[each.Ref] = time.Now()
 			}

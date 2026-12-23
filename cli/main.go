@@ -37,10 +37,11 @@ func start(args []string) error {
 		return err
 	}
 	if len(args) > 0 && args[0] == "hook" {
-		if len(args) > 1 && args[1] == "wait" {
+		how := strings.Join(args[1:], "")
+		if how == waitArgument {
 			os.Exit(h.waitForTalk(os.Stdin, os.Stderr))
 		}
-		h.hook(os.Stdin, os.Stdout)
+		h.hook(os.Stdin, os.Stdout, how == holdArgument)
 		return nil
 	}
 	if err := h.useNewest(args); err != nil {

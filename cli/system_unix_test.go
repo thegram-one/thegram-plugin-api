@@ -35,7 +35,7 @@ func TestAHookOfAProgramInAnOddFolderIsQuoted(t *testing.T) {
 		t.Error(got)
 	}
 	path := filepath.Join(t.TempDir(), "hooks.json")
-	if err := h.putHooks(path, []string{"Stop"}, true); err != nil {
+	if err := h.putHooks(path, []string{"Stop"}, steering{wakes: true}); err != nil {
 		t.Fatal(err)
 	}
 	if err := h.dropHooks(path); err != nil {

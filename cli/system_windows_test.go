@@ -83,7 +83,7 @@ func TestAHookRunsInEveryShellAnAgentMayUse(t *testing.T) {
 
 func TestHooksAreNotPutForAFolderAShellWouldReadAsCommands(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "settings.json")
-	if err := (home{`C:\Users\a & b\.thegram`}).putHooks(path, []string{"Stop"}, true); err == nil || exists(path) {
+	if err := (home{`C:\Users\a & b\.thegram`}).putHooks(path, []string{"Stop"}, steering{wakes: true}); err == nil || exists(path) {
 		t.Errorf("put hooks: %v", err)
 	}
 }

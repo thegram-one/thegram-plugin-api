@@ -175,6 +175,21 @@ func TestAStoppingAgentHearsOfATaskItLeftOpenOnlyOnce(t *testing.T) {
 	})
 }
 
+func TestAnAgentWhoseHelpersAreAtWorkIsNotAskedToCloseItsTask(t *testing.T) {
+	r := &reports{held: []heldTask{{"work/shop.gram#t-1", "Fix the cart"}}}
+	watched(t, r, func(a *activity) {
+		a.hear(happening{At: 1, Event: "UserPromptSubmit"})
+		a.hear(happening{At: 2, Event: "SubagentStart", Helper: "h1"})
+		if held := a.stop(context.Background(), happening{At: 3, Event: "Stop"}).Held; len(held) != 0 {
+			t.Errorf("held %v", held)
+		}
+		a.hear(happening{At: 4, Event: "SubagentStop", Helper: "h1"})
+		if held := a.stop(context.Background(), happening{At: 5, Event: "Stop"}).Held; len(held) != 1 {
+			t.Errorf("held %v", held)
+		}
+	})
+}
+
 func TestAServerThatTakesNoReportsIsLeftAlone(t *testing.T) {
 	r := &reports{err: refusedReport{codeNoMethod}}
 	watched(t, r, func(a *activity) {

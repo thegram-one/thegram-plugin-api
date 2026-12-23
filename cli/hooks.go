@@ -21,6 +21,7 @@ const (
 	stopWait          = 10
 	wakeWait          = 4 * 60 * 60
 	interruptSince    = "2.1.335"
+	batchEvent        = "PostToolBatch"
 	extensionFileName = "thegram-cli.ts"
 	pluginFileName    = "thegram-cli.js"
 )
@@ -50,30 +51,38 @@ type hookGroup struct {
 
 func (h home) hookCommand() string { return hookProgram(h.program()) + " hook" }
 
-func (h home) wakeCommand() string { return h.hookCommand() + " wait" }
+func (h home) wakeCommand() string { return h.hookCommand() + " " + waitArgument }
 
-func (h home) hookFor(event string, wakes bool) hookGroup {
-	waits := event == "SessionStart" || event == "Stop"
+func (h home) holdCommand() string { return h.hookCommand() + " " + holdArgument }
+
+// steering is what an agent lets a hook do besides telling: hold a call back before it runs, and wake the agent at rest.
+type steering struct{ holds, wakes bool }
+
+func (h home) hookFor(event string, may steering) hookGroup {
+	waits := event == "SessionStart" || event == "Stop" || event == batchEvent
 	handler := hookHandler{Type: "command", Command: h.hookCommand(), Async: !waits, Timeout: hookWait}
-	if event != "Stop" {
-		return hookGroup{[]hookHandler{handler}}
+	switch {
+	case event == "Stop":
+		handler.Timeout = stopWait
+		if may.wakes {
+			return hookGroup{[]hookHandler{handler, {Type: "command", Command: h.wakeCommand(), Wakes: true, Timeout: wakeWait}}}
+		}
+	case event == "PreToolUse" && may.holds:
+		handler.Command, handler.Async = h.holdCommand(), false
 	}
-	handler.Timeout = stopWait
-	if !wakes {
-		return hookGroup{[]hookHandler{handler}}
-	}
-	return hookGroup{[]hookHandler{handler, {Type: "command", Command: h.wakeCommand(), Wakes: true, Timeout: wakeWait}}}
+	return hookGroup{[]hookHandler{handler}}
 }
 
 func (h home) ownsHook(element *hujson.Value) bool {
 	plain := element.Clone()
 	plain.Standardize()
 	var held hookGroup
+	own := []string{h.hookCommand(), h.wakeCommand(), h.holdCommand()}
 	return json.Unmarshal(plain.Pack(), &held) == nil && len(held.Hooks) > 0 &&
-		!slices.ContainsFunc(held.Hooks, func(each hookHandler) bool { return each.Command != h.hookCommand() && each.Command != h.wakeCommand() })
+		!slices.ContainsFunc(held.Hooks, func(each hookHandler) bool { return !slices.Contains(own, each.Command) })
 }
 
-func (h home) putHooks(path string, events []string, wakes bool) error {
+func (h home) putHooks(path string, events []string, may steering) error {
 	if strings.ContainsAny(hookProgram(h.program()), unsafeInHooks) {
 		return fmt.Errorf("hooks cannot run a program in %s: its name has one of %s", h.dir, unsafeInHooks)
 	}
@@ -82,7 +91,7 @@ func (h home) putHooks(path string, events []string, wakes bool) error {
 		for _, event := range events {
 			held := document.Find(pointer([]string{"hooks", event}))
 			if held == nil {
-				if err := putMember(document, indent, 1, []hookGroup{h.hookFor(event, wakes)}, "hooks", event); err != nil {
+				if err := putMember(document, indent, 1, []hookGroup{h.hookFor(event, may)}, "hooks", event); err != nil {
 					return err
 				}
 				continue
@@ -91,7 +100,7 @@ func (h home) putHooks(path string, events []string, wakes bool) error {
 			if !ok {
 				return fmt.Errorf("hooks.%s is not a list", event)
 			}
-			raw, err := json.MarshalIndent(h.hookFor(event, wakes), strings.Repeat(indent, 3), indent)
+			raw, err := json.MarshalIndent(h.hookFor(event, may), strings.Repeat(indent, 3), indent)
 			if err != nil {
 				return err
 			}
@@ -201,12 +210,13 @@ func claudeHook(h home) error {
 	if err != nil {
 		return err
 	}
-	events := append(slices.Clone(sharedEvents), "PostToolUseFailure", "StopFailure")
-	recent := compareVersions(said, interruptSince) >= 0
-	if recent {
-		events = append(events, "Interrupt")
+	events := append(slices.Clone(sharedEvents), "StopFailure")
+	if compareVersions(said, interruptSince) < 0 {
+		return h.putHooks(claudeSettings(), append(events, "PostToolUseFailure"), steering{})
 	}
-	return h.putHooks(claudeSettings(), events, recent)
+	// One hook after all calls of a step, before Claude goes on: what it brings is heard at once, not a step later.
+	events = slices.DeleteFunc(events, func(event string) bool { return event == "PostToolUse" })
+	return h.putHooks(claudeSettings(), append(events, batchEvent, "Interrupt"), steering{holds: true, wakes: true})
 }
 
 func claudeUnhook(h home) error { return h.dropHooks(claudeSettings()) }
@@ -219,7 +229,7 @@ func ownChore(dir string) bool {
 func codexHooks() string { return inHome("CODEX_HOME", ".codex", "hooks.json") }
 
 func codexHook(h home) error {
-	return h.putHooks(codexHooks(), append(slices.Clone(sharedEvents), "Interrupt"), false)
+	return h.putHooks(codexHooks(), append(slices.Clone(sharedEvents), "Interrupt"), steering{})
 }
 
 func codexUnhook(h home) error { return h.dropHooks(codexHooks()) }

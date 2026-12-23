@@ -373,12 +373,17 @@ func reminder(held []heldTask) string {
 	return strings.Replace(reminderText, "{tasks}", strings.Join(lines, "\n"), 1)
 }
 
-func (h home) hook(in io.Reader, out io.Writer) {
+func (h home) hook(in io.Reader, out io.Writer, holds bool) {
 	heard := happening{At: time.Now().UnixMicro()}
 	if json.NewDecoder(in).Decode(&heard) != nil || ownChore(heard.Place) {
 		return
 	}
-	heard.Takes = true
+	event := heard.Event
+	if event == batchEvent {
+		// A session goes on with the program it began with, and an earlier one knows only this name.
+		heard.Event = "PostToolUse"
+	}
+	heard.Takes, heard.Holds = true, holds && event == "PreToolUse"
 	said := h.pass(heard)
 	text := stopText(said)
 	if heard.Event == "SessionStart" {
@@ -386,12 +391,18 @@ func (h home) hook(in io.Reader, out io.Writer) {
 	}
 	var answer any
 	switch {
+	case said.Hold:
+		reason := besideText
+		if text != "" {
+			reason = text + "\n" + heldText
+		}
+		answer = map[string]any{"hookSpecificOutput": map[string]string{"hookEventName": event, "permissionDecision": "deny", "permissionDecisionReason": reason}}
 	case text == "":
 		return
 	case heard.asks():
 		answer = map[string]string{"decision": "block", "reason": text}
 	default:
-		answer = map[string]any{"hookSpecificOutput": map[string]string{"hookEventName": heard.Event, "additionalContext": text}}
+		answer = map[string]any{"hookSpecificOutput": map[string]string{"hookEventName": event, "additionalContext": text}}
 	}
 	var line bytes.Buffer
 	encoder := json.NewEncoder(&line)
@@ -403,7 +414,7 @@ func (h home) hook(in io.Reader, out io.Writer) {
 
 func (h home) waitForTalk(in io.Reader, out io.Writer) (code int) {
 	heard := happening{At: time.Now().UnixMicro()}
-	if json.NewDecoder(in).Decode(&heard) != nil || os.Getenv(entryVariable) != inClaudeWindow {
+	if json.NewDecoder(in).Decode(&heard) != nil || !slices.Contains(claudeWindows, os.Getenv(entryVariable)) {
 		return 0
 	}
 	heard.Event = waitEvent

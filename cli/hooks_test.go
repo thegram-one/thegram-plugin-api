@@ -38,7 +38,7 @@ func TestHooksJoinTheOnesAlreadyThereAndLeaveNoTrace(t *testing.T) {
 				t.Fatal(err)
 			}
 			for range 2 {
-				if err := h.putHooks(path, []string{"PreToolUse"}, false); err != nil {
+				if err := h.putHooks(path, []string{"PreToolUse"}, steering{}); err != nil {
 					t.Fatal(err)
 				}
 				if got, _ := os.ReadFile(path); string(got) != each.hooked {
@@ -58,7 +58,7 @@ func TestHooksJoinTheOnesAlreadyThereAndLeaveNoTrace(t *testing.T) {
 func TestHooksKeepTheirPlaceAndEventsNoLongerWantedGo(t *testing.T) {
 	h := home{"/u/.thegram"}
 	path := filepath.Join(t.TempDir(), "hooks.json")
-	if err := h.putHooks(path, []string{"Stop", "Interrupt"}, true); err != nil {
+	if err := h.putHooks(path, []string{"Stop", "Interrupt"}, steering{wakes: true}); err != nil {
 		t.Fatal(err)
 	}
 	raw, _ := os.ReadFile(path)
@@ -66,7 +66,7 @@ func TestHooksKeepTheirPlaceAndEventsNoLongerWantedGo(t *testing.T) {
 	if err := os.WriteFile(path, []byte(added), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.putHooks(path, []string{"Stop"}, false); err != nil {
+	if err := h.putHooks(path, []string{"Stop"}, steering{}); err != nil {
 		t.Fatal(err)
 	}
 	var held struct {
@@ -81,6 +81,32 @@ func TestHooksKeepTheirPlaceAndEventsNoLongerWantedGo(t *testing.T) {
 	}
 	if len(held.Hooks) != 1 || len(stop[0].Hooks) != 1 || len(stop) != 2 || stop[0].Hooks[0].Command != h.hookCommand() || stop[0].Hooks[0].Async || stop[1].Hooks[0].Command != "later" {
 		t.Errorf("%+v", held.Hooks)
+	}
+}
+
+func TestAnAgentThatCanBeSteeredWaitsForTheHookBeforeACall(t *testing.T) {
+	h := home{"/u/.thegram"}
+	path := filepath.Join(t.TempDir(), "settings.json")
+	for _, holds := range []bool{false, true, false} {
+		if err := h.putHooks(path, []string{"PreToolUse", batchEvent}, steering{holds: holds}); err != nil {
+			t.Fatal(err)
+		}
+		var held struct {
+			Hooks map[string][]hookGroup `json:"hooks"`
+		}
+		if err := readJSON(path, &held); err != nil {
+			t.Fatal(err)
+		}
+		before, after := held.Hooks["PreToolUse"], held.Hooks[batchEvent]
+		if len(before) != 1 || before[0].Hooks[0].Async == holds || (before[0].Hooks[0].Command == h.holdCommand()) != holds || after[0].Hooks[0].Async {
+			t.Errorf("holds %v: %+v", holds, held.Hooks)
+		}
+	}
+	if err := h.dropHooks(path); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := os.ReadFile(path); strings.Contains(string(raw), "thegram") {
+		t.Errorf("left behind: %s", raw)
 	}
 }
 
@@ -106,7 +132,7 @@ func TestTheMemoryWorkCodexDoesByItselfIsNotShown(t *testing.T) {
 		}
 	}
 	var out strings.Builder
-	home{t.TempDir()}.hook(strings.NewReader(`{"hook_event_name":"SessionStart","cwd":"/u/.codex/memories"}`), &out)
+	home{t.TempDir()}.hook(strings.NewReader(`{"hook_event_name":"SessionStart","cwd":"/u/.codex/memories"}`), &out, false)
 	if out.Len() > 0 {
 		t.Error(out.String())
 	}
