@@ -2,89 +2,52 @@
 
 Thegram is the AI knowledge base for enterprise AX: it turns scattered documents and decisions into linked goals, decisions, requirements, evidence and sources that people and coding agents read as one record, with every change kept as history. This plugin connects coding agents and backend services to Thegram with a scoped API key instead of OAuth, and gives them the same memory skill: find an earlier decision, list a project's open risks, count records exactly, or remember what you tell it to keep.
 
-Use it when the host cannot complete a browser sign-in: Claude Code on a server, Codex, OpenCode, OMP, or a service that speaks MCP over HTTP. If you can sign in with your Thegram account, use the OAuth plugin for your host instead.
+Claude Code, Codex, OMP, OpenCode, Pi and Hermes connect one way: with the Thegram program in [cli](cli/README.md). One command installs it, and the same command updates it.
 
-| Host | Plugin | Sign-in |
+| AI | How it connects | To update |
 | --- | --- | --- |
-| Claude: claude.ai, Claude desktop, Claude Code, the Claude directory | https://github.com/thegram-one/thegram-plugin | OAuth |
-| Codex and ChatGPT | https://github.com/thegram-one/thegram-plugin-codex | OAuth |
-| Gemini (custom app) | https://github.com/thegram-one/thegram-plugin-gemini | OAuth |
-| Claude Code, Codex, OpenCode, OMP and services with a scoped API key (this repository) | https://github.com/thegram-one/thegram-plugin-api | API key |
+| Claude Code, Codex, OMP, OpenCode, Pi, Hermes, including the Code tab of the Claude app and Codex in the ChatGPT app | The command below, with one API key (recommended) | The same command |
+| Claude and ChatGPT chats on the web, mobile and in the app | Sign in: https://thegram.one/install/ | Nothing to do |
+| Gemini app | Custom app, sign in: https://github.com/thegram-one/thegram-plugin-gemini | Nothing to do |
+| Cursor, Grok, Muse, apps on Windows, backend services | The [address and an API key](#2-other-mcp-clients-and-backend-services), entered in the app | Nothing to do |
 
-Install one Thegram plugin per host. Two plugins that both register the `thegram` server give the agent two sets of the same tools.
+Do not add a Thegram plugin beside the program. Two registrations of the `thegram` server give the agent two sets of the same tools; the program replaces an earlier one.
 
-## Let an agent install it
+## Install and update
 
-Give your agent this one line. [INSTALL.md](INSTALL.md) is written for the agent: it picks the route for its host and asks you only to create the key.
+Run one of these in the terminal on macOS or Linux. Homebrew comes first; without Homebrew use npx, without either use sh.
 
-```text
-Install Thegram by following https://raw.githubusercontent.com/thegram-one/thegram-plugin-api/main/INSTALL.md
+Homebrew:
+
+```sh
+brew update && brew install thegram-one/tap/thegram && thegram setup
 ```
 
-It covers every host that takes a header, not only the four named here (Grok, Muse, Cursor and other agents too; Gemini signs in as a custom app instead). It needs no OAuth client ID.
+npx:
+
+```sh
+npx -y thegram@latest
+```
+
+sh:
+
+```sh
+curl -fsSL https://ota.thegram.one/cli/install.sh | sh
+```
+
+The first time, it asks for an API key, which you create at https://vault.thegram.one/settings/ai-connect. It finds the agents on the computer, lets you check which ones to connect, and asks whether to show them at work in Thegram and whether to update itself. Then start a new session of your agent; in Codex, approve the hooks once in `/hooks`. An agent you connected by sign-in is not marked in the list: mark it, and the program moves it to this way. The key is kept in one file that only you can read. [cli/README.md](cli/README.md) says what the program changes, what it sends and how to remove it.
+
+An agent that installs it for you follows [INSTALL.md](INSTALL.md).
 
 ## 1. Issue a scoped key
 
 Sign in at https://vault.thegram.one/, open **Settings > Connect AI**, and name the key for the agent or service. A new key follows your shared permissions, which allow every vault until you narrow them; to give one key less, turn on **Set this key separately** while making it, or change it there later. Writing needs edit access. A key expires after 90 days unless you choose another period, and its secret is shown once. It cannot exceed your vault membership or your organization's policy, and a vault grant is not a sandbox for single documents.
 
-The Thegram CLI connects every coding agent on a computer with one key. By hand, use a separate key for each agent or service. Never paste the key into a command argument, a repository, shell history or a URL.
+The Thegram program connects every agent on a computer with one key. For an app you connect by hand, use a separate key for each. Never paste the key into a command argument, a repository, shell history or a URL.
 
-## 2. Connect the host
+## 2. Other MCP clients and backend services
 
-There are two ways. Pick the one that suits you.
-
-### Way 1: all at once with the Thegram CLI
-
-For Claude Code, Codex, OMP, OpenCode, Pi and Hermes on macOS and Linux.
-
-```sh
-brew install thegram-one/tap/thegram
-thegram setup
-```
-
-With Node.js instead: `npx thegram`. On a server with neither: `curl -fsSL https://ota.thegram.one/cli/install.sh | sh`. The programs are also in the [releases](https://github.com/thegram-one/thegram-plugin-api/releases).
-
-It finds Claude Code, Codex, OMP, OpenCode, Pi and Hermes, asks for the key once, and lets you choose which of them to connect and whether it updates itself. The key is kept in one file that only you can read. A connection by sign-in (OAuth) is left as it is, and an earlier API-key connection, the `thegram-api` plugin included, is replaced. It can also show your agents at work in Thegram through hooks, which you may leave out. [cli/README.md](cli/README.md) says what it changes, what it sends and how to remove it.
-
-### Way 2: one host at a time
-
-No program is installed, and it also works on Windows and with other hosts. Run the block for your host. Every host uses one endpoint, `https://vault.thegram.one/mcp` (Streamable HTTP), and sends the key as `Authorization: Bearer <key>`.
-
-#### Claude Code
-
-```sh
-claude plugin marketplace add thegram-one/thegram-plugin-api
-claude plugin install thegram-api@thegram-api
-```
-
-The install reports that one required option is not set. In Claude Code run `/plugin configure thegram-api@thegram-api` and enter the key at the masked prompt; Claude Code keeps it in the system credential store, not in this plugin's files. Do not pass it with `--config api_key=...` on the command line, which puts it in your shell history. To replace the key later, run the same command, or open `/plugin`, select **thegram-api** on the **Installed** tab and choose **Configure options**. The skill appears as `/thegram-api:thegram-cloud`. Do not install the OAuth plugin `thegram-cloud` beside it.
-
-#### Codex
-
-Store the key as `THEGRAM_API_KEY` in your own shell profile or secret manager, then:
-
-```sh
-codex mcp remove thegram >/dev/null 2>&1 || true
-codex mcp add thegram --url https://vault.thegram.one/mcp --bearer-token-env-var THEGRAM_API_KEY
-```
-
-The command passes the name of the variable, not its value; Codex reads the key when it runs. Do not install the OAuth plugin `thegram-cloud` from `thegram-plugin-codex`, which registers a second `thegram` server.
-
-#### OpenCode
-
-```sh
-opencode mcp add thegram --url https://vault.thegram.one/mcp --header 'Authorization=Bearer {env:THEGRAM_API_KEY}'
-```
-
-#### OMP
-
-OMP has no add command. In a session open its MCP settings (`/mcp`) and add an HTTP server named `thegram` with URL `https://vault.thegram.one/mcp` and the header `Authorization: Bearer ${THEGRAM_API_KEY}`.
-
-#### Skill
-
-Codex, OpenCode and OMP need no skill file. The server sends the skill to every connection: its instructions send the agent to `vault_skill` for the task loop (`skills/thegram-cloud/WORK.md`) and the other skill files they name. Do not copy `skills/thegram-cloud/` into the host's skills directory, because a copy goes stale when the server's skill changes; if you copied it earlier, delete it. On Claude Code the plugin carries its own copy (`SKILL.md` and `WORK.md`), which the server's `skill-copies.sh` keeps identical to the server's.
-
-#### Other MCP clients and backend services
+For Cursor, Grok, Muse, apps on Windows and your own services. Every host uses one endpoint and sends the key as `Authorization: Bearer <key>`.
 
 | Setting | Value |
 | --- | --- |
@@ -94,7 +57,7 @@ Codex, OpenCode and OMP need no skill file. The server sends the skill to every 
 | Header name | `Authorization` |
 | Header value | `Bearer <key>` |
 
-If the client has a Bearer-token field, enter just the key without a second `Bearer ` prefix. This is MCP over HTTP (JSON-RPC 2.0), not a REST API: use the client's MCP SDK, let it send `initialize`, negotiate the protocol version and carry the returned session headers, and include the Bearer header on every request. Do not guess routes from tool names. Keep the key in an encrypted credential store or a server-side secret manager, send it only to `vault.thegram.one`, and never follow a redirect with it. Only connect services you trust: they receive the key and can reach the authorized data. A client that cannot send a custom `Authorization` header must use an OAuth connector instead of exposing the key in a frontend.
+If the client has a Bearer-token field, enter just the key without a second `Bearer ` prefix. This is MCP over HTTP (JSON-RPC 2.0), not a REST API: use the client's MCP SDK, let it send `initialize`, negotiate the protocol version and carry the returned session headers, and include the Bearer header on every request. Do not guess routes from tool names. Keep the key in an encrypted credential store or a server-side secret manager, send it only to `vault.thegram.one`, and never follow a redirect with it. Only connect services you trust: they receive the key and can reach the authorized data. A client that cannot send a custom `Authorization` header cannot be used; do not expose the key in a frontend.
 
 ## 3. Verify without writing
 
@@ -108,7 +71,7 @@ The agent should call `vault_read` with `refs` `["@mounts"]` and list the vaults
 
 ## 4. Revoke and rotate
 
-Revoking the key in **Settings > Connect AI** stops server access; removing only the host's connection does not revoke it. To rotate, issue a new scoped key, update the host, verify read-only access, then revoke the old key. Never share a key to resolve another person's error.
+Revoking the key in **Settings > Connect AI** stops server access; removing only the host's connection does not revoke it. To rotate, issue a new scoped key, run `thegram key` (or update the app you connected by hand), verify read-only access, then revoke the old key. Never share a key to resolve another person's error.
 
 ## Data and permissions
 

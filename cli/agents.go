@@ -66,7 +66,7 @@ type found struct {
 
 func findAgents(h home) (present []found, absent []agent) {
 	for _, each := range agents {
-		if _, err := exec.LookPath(each.command); err != nil {
+		if !reach(each.command) {
 			absent = append(absent, each)
 			continue
 		}
@@ -74,6 +74,47 @@ func findAgents(h home) (present []found, absent []agent) {
 		present = append(present, found{each, state, err})
 	}
 	return present, absent
+}
+
+var inApps = map[string][]string{
+	"claude": {
+		"~/Library/Application Support/Claude/claude-code/*/*/claude.app/Contents/MacOS/claude",
+		"~/Library/Application Support/Claude/claude-code/*/claude.app/Contents/MacOS/claude",
+	},
+	"codex": {
+		"/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+		"~/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+		"/Applications/Codex.app/Contents/Resources/codex",
+		"~/Applications/Codex.app/Contents/Resources/codex",
+	},
+}
+
+func reach(command string) bool {
+	if _, err := exec.LookPath(command); err == nil {
+		return true
+	}
+	user, _ := os.UserHomeDir()
+	for _, pattern := range inApps[command] {
+		if rest, own := strings.CutPrefix(pattern, "~/"); own {
+			pattern = filepath.Join(user, rest)
+		}
+		held, _ := filepath.Glob(pattern)
+		slices.SortFunc(held, func(one, other string) int { return changed(other).Compare(changed(one)) })
+		for _, program := range held {
+			if _, err := exec.LookPath(program); err == nil {
+				return os.Setenv("PATH", os.Getenv("PATH")+string(os.PathListSeparator)+filepath.Dir(program)) == nil
+			}
+		}
+	}
+	return false
+}
+
+func changed(path string) time.Time {
+	held, err := os.Stat(path)
+	if err != nil {
+		return time.Time{}
+	}
+	return held.ModTime()
 }
 
 type entry struct {
