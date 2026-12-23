@@ -320,7 +320,7 @@ func codexConnect(h home) error {
 
 func codexDisconnect(h home) error {
 	_, err := run("", "codex", "mcp", "remove", serverName)
-	return err
+	return errors.Join(err, codexUnsettle())
 }
 
 func ompPath() string { return inHome("PI_CODING_AGENT_DIR", ".omp", "agent", "mcp.json") }

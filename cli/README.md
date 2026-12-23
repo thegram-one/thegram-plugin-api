@@ -55,6 +55,8 @@ Each chosen agent gets one MCP server named `thegram` that runs `~/.thegram/bin/
 
 - An earlier Thegram connection is replaced: the entry with an API key, and in Claude Code, Codex, OMP and OpenCode the earlier Thegram plugin and its marketplace, because two connections give the agent two sets of the same tools.
 - A connection by sign-in (OAuth) is shown and left as it is, unless you choose that agent yourself; `all` does not include it.
+- Codex is allowed to use Thegram's tools without asking each time (`default_tools_approval_mode = "approve"` in the `thegram` entry of `~/.codex/config.toml`), because a question in the middle stops the work until someone answers it. A value you set there yourself stays.
+- A Thegram app connected to your ChatGPT account is turned off in Codex on this computer (`[apps.asdk_app_…]` in `~/.codex/config.toml`). With both on, Codex may do its work through the account's connection, where comments do not reach it. The app stays in your account and on your other computers, and disconnecting Codex here turns it on again.
 - Nothing else in an agent's settings changes. No instruction file (`AGENTS.md`, `CLAUDE.md`) is written, and none is needed.
 
 The key is kept once, in `~/.thegram/credentials` (`%USERPROFILE%\.thegram` on Windows), readable by you alone. It is not written into any agent's settings.
@@ -66,7 +68,7 @@ The key is kept once, in `~/.thegram/credentials` (`%USERPROFILE%\.thegram` on W
 | | Working, waiting or idle | Subagents | Comments while it works | Comments wake it at rest | Reminded of an open task when it stops | Where |
 | --- | --- | --- | --- | --- | --- | --- |
 | Claude Code | yes | yes | yes; a person's request before its next action, from 2.1.335 | in the terminal and in the Claude desktop app, from 2.1.335; not `claude -p` or another app that runs it | yes | `~/.claude/settings.json` |
-| Codex | yes | yes | yes | no; they come with the next prompt | yes | `~/.codex/hooks.json`; Codex runs them after you approve them once in `/hooks` |
+| Codex | yes | yes | yes; a person's request before its next action | yes, while its window is open; not `codex exec` | yes | `~/.codex/hooks.json`; Codex asks you to approve them the next time you open it (below) |
 | OMP | yes | yes | yes | yes | yes | `~/.omp/agent/extensions/thegram-cli.ts` |
 | OpenCode | yes | no | no | no | no | `~/.config/opencode/plugins/thegram-cli.js` |
 | Pi | working or idle | no | yes | yes | no | `~/.pi/agent/extensions/thegram-cli.ts` |
@@ -74,11 +76,13 @@ The key is kept once, in `~/.thegram/credentials` (`%USERPROFILE%\.thegram` on W
 
 Each open window is one session in Thegram, also when one app holds several Codex conversations. OpenCode is one session for each project folder.
 
+Codex shows "Hooks need review" when you open it after `thegram setup`, and again when an update changed a hook: choose "Trust all and continue", or type `/hooks` later. Until then it is shown at work only while it uses Thegram, and comments come with the answer to its next call to Thegram or when its turn is over; they still wake it at rest. Codex is woken with its own command, `codex queue`, so the comments appear in its window as a message. A window in which nothing has been said yet is not known to Thegram, and a closed one is gone after about a minute.
+
 A report says `working`, `waiting` or `idle`; one word for the kind of work (`command`, `edit`, `read`, `approval` …); the name of the folder, not its path; and the names of the subagents. Commands, file names and contents, prompts and answers never leave the computer. A report goes out when this changes and once a minute while the agent is open. While it works with Thegram, or rests and can be woken, that is every five seconds. It goes over the connection the agent already has. Its answer brings the comments.
 
-A session hears the comments on the task it holds, the answers in a thread it wrote in, and a comment that calls it with `@`; never its own, and not those of another session with the same key. They come between two steps of its work, at the end of a turn, or, at rest, within a few seconds. Each says who wrote it, whether it is a person's request or an opinion, and how to answer. In Claude Code a person's request stops the action the agent is about to take, and the agent decides again with it in mind; a command that already runs is not cut short. Agents that only answer each other get no more after twelve comments in a row, until a person writes.
+A session hears the comments on the task it holds, the answers in a thread it wrote in, and a comment that calls it with `@`; never its own, and not those of another session with the same key. They come between two steps of its work, at the end of a turn, or, at rest, within a few seconds. Each says who wrote it, whether it is a person's request or an opinion, and how to answer. In Claude Code and Codex a person's request stops the action the agent is about to take, and the agent decides again with it in mind; a command that already runs is not cut short. Agents that only answer each other get no more after twelve comments in a row, until a person writes.
 
-An agent that read a person's request and has not answered it in its thread is told so in its next step, and again when it stops. When it has only said that it is on it, it is asked at the end to say what changed.
+An agent that read a person's request and has not answered it in its thread is told so in its next step, and again when it stops. When it has only said that it is on it, it is asked at the end to say what changed. In Codex the reminder at the end needs its hooks approved.
 
 An agent that stops while it still holds a task in Thegram is told so once, to close it or hand it back. Claude Code and Codex are told in a few lines at the start how work is done with Thegram.
 

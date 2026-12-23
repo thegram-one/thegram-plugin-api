@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -166,29 +167,65 @@ func TestCodexKeepsOneConnectionForEachConversation(t *testing.T) {
 	}
 }
 
-func TestThegramsToolsAreAllowedOnceAndThePersonsChoiceStays(t *testing.T) {
+func TestCodexUsesThisConnectionAloneAndThePersonsChoicesStay(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("CODEX_HOME", dir)
-	if err := codexAllow(); err != nil || exists(codexConfig()) {
+	if err := codexSettle(); err != nil || exists(codexConfig()) {
 		t.Fatalf("without a config: %v", err)
 	}
-	for held, want := range map[string]string{
-		"model = \"x\"\n\n[mcp_servers.thegram]\ncommand = \"t\"\n\n[mcp_servers.b]\ndefault_tools_approval_mode = \"prompt\"\n": "model = \"x\"\n\n[mcp_servers.thegram]\n" + toolsAllowed + "\ncommand = \"t\"\n\n[mcp_servers.b]\ndefault_tools_approval_mode = \"prompt\"\n",
-		"[mcp_servers.thegram]\ncommand = \"t\"\ndefault_tools_approval_mode = \"prompt\"\n":                                     "[mcp_servers.thegram]\ncommand = \"t\"\ndefault_tools_approval_mode = \"prompt\"\n",
-		"[mcp_servers.thegram]":                        "[mcp_servers.thegram]\n" + toolsAllowed,
-		"[mcp_servers.thegram-old]\ncommand = \"t\"\n": "[mcp_servers.thegram-old]\ncommand = \"t\"\n",
+	for held, want := range map[string]struct{ settled, left string }{
+		"model = \"x\"\n\n[mcp_servers.thegram]\ncommand = \"t\"\n\n[mcp_servers.b]\ndefault_tools_approval_mode = \"prompt\"\n": {
+			"model = \"x\"\n\n[mcp_servers.thegram]\n" + toolsAllowed + "\ncommand = \"t\"\n\n[mcp_servers.b]\ndefault_tools_approval_mode = \"prompt\"\n" + accountAppOff,
+			"model = \"x\"\n\n[mcp_servers.thegram]\n" + toolsAllowed + "\ncommand = \"t\"\n\n[mcp_servers.b]\ndefault_tools_approval_mode = \"prompt\"\n",
+		},
+		"[mcp_servers.thegram]\ndefault_tools_approval_mode = \"prompt\"\n\n[apps." + accountApp + "]\nenabled = true\n": {
+			"[mcp_servers.thegram]\ndefault_tools_approval_mode = \"prompt\"\n\n[apps." + accountApp + "]\nenabled = true\n",
+			"[mcp_servers.thegram]\ndefault_tools_approval_mode = \"prompt\"\n\n[apps." + accountApp + "]\nenabled = true\n",
+		},
+		"apps = {}\n[mcp_servers.thegram-old]\ncommand = \"t\"\n": {
+			"apps = {}\n[mcp_servers.thegram-old]\ncommand = \"t\"\n",
+			"apps = {}\n[mcp_servers.thegram-old]\ncommand = \"t\"\n",
+		},
 	} {
 		if err := os.WriteFile(codexConfig(), []byte(held), 0o600); err != nil {
 			t.Fatal(err)
 		}
 		for range 2 {
-			if err := codexAllow(); err != nil {
+			if err := codexSettle(); err != nil {
 				t.Fatal(err)
 			}
-			if got, _ := os.ReadFile(codexConfig()); string(got) != want {
+			if got, _ := os.ReadFile(codexConfig()); string(got) != want.settled {
 				t.Fatalf("%q became %q", held, got)
 			}
 		}
+		if err := codexUnsettle(); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := os.ReadFile(codexConfig()); string(got) != want.left {
+			t.Fatalf("%q was left as %q", held, got)
+		}
+	}
+}
+
+func TestAnAppOfTheAccountIsNeverRemoved(t *testing.T) {
+	bin, log := t.TempDir(), filepath.Join(t.TempDir(), "calls")
+	script := "#!/bin/sh\necho \"$*\" >> " + log + "\ncase \"$*\" in\n\"plugin list\"*) echo '{\"installed\":[{\"pluginId\":\"thegram-cloud@openai-curated-remote\",\"enabled\":true},{\"pluginId\":\"thegram-api@thegram-api\",\"enabled\":true}]}' ;;\n*) echo '{\"marketplaces\":[]}' ;;\nesac\n"
+	if runtime.GOOS == "windows" {
+		t.Skip("a shell script stands in for Codex")
+	}
+	if err := os.WriteFile(filepath.Join(bin, "codex"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if err := codexTidy(); err != nil {
+		t.Fatal(err)
+	}
+	calls, _ := os.ReadFile(log)
+	if strings.Contains(string(calls), "remove thegram-cloud@"+accountMarket) || !strings.Contains(string(calls), "plugin remove thegram-api@thegram-api") {
+		t.Errorf("%s", calls)
+	}
+	if !strings.Contains(string(calls), strings.Join(onlyLocalPlugins, " ")) {
+		t.Error("the account's plugins were asked for")
 	}
 }
 

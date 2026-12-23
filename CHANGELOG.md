@@ -9,6 +9,13 @@
 - New: a person who writes to an agent gets an answer. An agent that read a request and has not answered it is reminded in its next step and when it stops, and one that only said it was on it is asked at the end to say what changed.
 - Fixed: `thegram version`, `thegram status` or any other command of a newer program replaced the installed one, which every running agent uses. Only `thegram setup` and `thegram update` do that now.
 - Changed: a session at rest that nothing on the computer could wake reports once a minute. For half an hour after its last use of Thegram it reported every five seconds, for nothing.
+- New: a comment wakes a Codex that is at rest, within a few seconds and without touching its window. Closed conversations and `codex exec` runs are not woken.
+- New: a person's request reaches Codex before its next tool call, which waits until Codex has read it. This changes one hook, so Codex asks once more to review it: choose "Trust all and continue".
+- New: Codex hears comments before its hooks are approved too, with the answer to its next call to Thegram or when its turn is over.
+- Changed: after `thegram setup`, Codex uses Thegram's tools without asking each time. A value you set yourself stays.
+- Changed: `thegram setup` turns off the Thegram app of your ChatGPT account in Codex on this computer. With both on, Codex could work through the account's connection, where no comment reaches it. The account itself is left alone, and an app of the account is never removed.
+- Fixed: with Codex 0.173 or later, several conversations in one folder were one session in Thegram.
+- Fixed: `thegram setup` did not find Codex when Codex was signed in with ChatGPT and its plugin list took longer than 90 seconds.
 
 ## Thegram CLI 0.4.1 — 2026-12-23
 

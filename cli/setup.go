@@ -293,7 +293,7 @@ func (h home) apply(present []found, wanted wishes) error {
 			continue
 		}
 		if err == nil && each.id == "codex" {
-			err = codexAllow()
+			err = codexSettle()
 		}
 		if err == nil && each.hook != nil {
 			if wanted.hooks {
@@ -309,6 +309,9 @@ func (h home) apply(present []found, wanted wishes) error {
 		}
 		done++
 		fmt.Printf("  ✓ %s\n", each.name)
+		if each.id == "codex" && bringsAccountApp() {
+			fmt.Println("    " + say("ChatGPT 계정에 연결한 Thegram 앱은 이 컴퓨터의 Codex에서만 껐어요. 둘 다 켜 두면 댓글이 전해지지 않을 수 있어요.", "The Thegram app of your ChatGPT account is turned off in Codex on this computer only: with both on, comments may not reach it."))
+		}
 		if each.id == "codex" && wanted.hooks {
 			fmt.Println("    " + say("Codex를 다음에 열면 \"Hooks need review\"라고 물어요. \"Trust all and continue\"를 고르면 돼요. 창이 안 나오면 Codex에서 /hooks", "The next time you open Codex it says \"Hooks need review\": choose \"Trust all and continue\". If it does not ask, type /hooks in Codex"))
 			fmt.Println("    " + say("고르기 전에는 Thegram을 쓸 때만 일하는 모습이 보이고, 댓글이 늦게 전해질 수 있어요.", "Until then Thegram sees it at work only while it uses Thegram, and comments can reach it late."))

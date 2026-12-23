@@ -66,7 +66,8 @@ func codexTidy() error {
 		return err
 	}
 	for _, each := range plugins {
-		if earlierPlugin(each.PluginID) {
+		// Removing one of these would take it from the person's ChatGPT account, on every computer.
+		if earlierPlugin(each.PluginID) && !strings.HasSuffix(each.PluginID, "@"+accountMarket) {
 			if _, err := run("", "codex", "plugin", "remove", each.PluginID); err != nil {
 				return err
 			}

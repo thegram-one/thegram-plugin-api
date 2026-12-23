@@ -20,16 +20,21 @@ const (
 	codexStep    = time.Second // no hook follows a call that was held back, and the calls beside it come at once
 	runsOnce     = "exec"
 	toolsAllowed = `default_tools_approval_mode = "approve"`
+
+	accountApp    = "asdk_app_6acc810ccabc8191acd3f457dc498d43"
+	accountAppOff = "\n[apps." + accountApp + "]\nenabled = false\n"
+	accountMarket = "openai-curated-remote"
 )
 
 var (
 	onlyLocalPlugins = []string{"-c", "features.remote_plugin=false"}
+	inlineApps       = regexp.MustCompile(`(?m)^[ \t]*apps[ \t]*=`)
 	codexTable       = regexp.MustCompile(`(?m)^\[mcp_servers\.` + serverName + `\][ \t]*\r?$`)
 )
 
 func codexConfig() string { return inHome("CODEX_HOME", ".codex", "config.toml") }
 
-func codexAllow() error {
+func editCodex(edit func(text string) string) error {
 	path := codexConfig()
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -38,20 +43,48 @@ func codexAllow() error {
 	if err != nil {
 		return err
 	}
-	text := string(raw)
-	head := codexTable.FindStringIndex(text)
-	if head == nil {
-		return nil
-	}
-	table, _, _ := strings.Cut(text[head[1]:], "\n[")
-	if strings.Contains(table, "default_tools_approval_mode") {
+	text := edit(string(raw))
+	if text == string(raw) {
 		return nil
 	}
 	held, err := os.Stat(path)
 	if err != nil {
 		return err
 	}
-	return writeFile(path, []byte(text[:head[1]]+"\n"+toolsAllowed+text[head[1]:]), held.Mode().Perm())
+	return writeFile(path, []byte(text), held.Mode().Perm())
+}
+
+// codexSettle lets Codex use Thegram's tools without a question in the middle of its work, and through this connection alone.
+func codexSettle() error {
+	return editCodex(func(text string) string { return withoutAccountApp(withToolsAllowed(text)) })
+}
+
+func withToolsAllowed(text string) string {
+	head := codexTable.FindStringIndex(text)
+	if head == nil {
+		return text
+	}
+	table, _, _ := strings.Cut(text[head[1]:], "\n[")
+	if strings.Contains(table, "default_tools_approval_mode") {
+		return text
+	}
+	return text[:head[1]] + "\n" + toolsAllowed + text[head[1]:]
+}
+
+// withoutAccountApp turns off the Thegram app that a ChatGPT account brings to Codex, on this computer only. Work done through it belongs to no session here, so no comment would reach it.
+func withoutAccountApp(text string) string {
+	if strings.Contains(text, accountApp) || inlineApps.MatchString(text) {
+		return text
+	}
+	return strings.TrimRight(text, "\n") + "\n" + accountAppOff
+}
+
+func codexUnsettle() error {
+	return editCodex(func(text string) string { return strings.Replace(text, accountAppOff, "", 1) })
+}
+
+func bringsAccountApp() bool {
+	return exists(filepath.Join(filepath.Dir(codexConfig()), "plugins", "cache", accountMarket, "thegram-cloud"))
 }
 
 func codexProgram(process int) string {
