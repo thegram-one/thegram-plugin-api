@@ -209,6 +209,7 @@ func talkingHome(t *testing.T) (h home, environment []string, say func(note)) {
 
 func TestTheHooksOfASessionCarryTheWordsAndWakeIt(t *testing.T) {
 	h, environment, say := talkingHome(t)
+	environment = append(environment, entryVariable+"="+inClaudeWindow)
 	hook := func(command, event string) (out string, code int) {
 		running := throughShell(command)
 		var said strings.Builder
@@ -258,6 +259,12 @@ func TestTheHooksOfASessionCarryTheWordsAndWakeIt(t *testing.T) {
 	}()
 	if woken, code := hook(h.wakeCommand(), `{"hook_event_name":"Stop"}`); code != 2 || !strings.Contains(woken, `"request_id":"a-c3"`) {
 		t.Errorf("woken with code %d: %s", code, woken)
+	}
+	environment = append(environment, entryVariable+"=sdk-cli")
+	say(said("c4"))
+	began := time.Now()
+	if woken, code := hook(h.wakeCommand(), `{"hook_event_name":"Stop"}`); code != 0 || woken != "" || time.Since(began) > 5*time.Second {
+		t.Errorf("a run that ends by itself was held for %v with code %d: %s", time.Since(began), code, woken)
 	}
 }
 

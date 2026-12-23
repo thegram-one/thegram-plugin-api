@@ -48,7 +48,7 @@ The key is kept once, in `~/.thegram/credentials` (`%USERPROFILE%\.thegram` on W
 
 | | Working, waiting or idle | Subagents | Comments while it works | Comments wake it at rest | Reminded of an open task when it stops | Where |
 | --- | --- | --- | --- | --- | --- | --- |
-| Claude Code | yes | yes | yes | yes, from 2.1.335 | yes | `~/.claude/settings.json` |
+| Claude Code | yes | yes | yes | in the terminal, from 2.1.335; not `claude -p` or an app that runs it | yes | `~/.claude/settings.json` |
 | Codex | yes | yes | yes | no; they come with the next prompt | yes | `~/.codex/hooks.json`; Codex runs them after you approve them once in `/hooks` |
 | OMP | yes | yes | yes | yes | yes | `~/.omp/agent/extensions/thegram-cli.ts` |
 | OpenCode | yes | no | no | no | no | `~/.config/opencode/plugins/thegram-cli.js` |
