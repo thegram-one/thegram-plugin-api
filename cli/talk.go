@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -50,8 +49,11 @@ func (n note) String() string {
 	if n.Called {
 		called = ", calling you"
 	}
-	answer, _ := json.Marshal(map[string]string{"op": "comment", "path": n.Path, "action": "reply", "thread": n.Thread, "request_id": "a-" + n.ID, "text": "…"})
-	return fmt.Sprintf("- %s, %s%s, on %s:\n  %q\n  To answer: vault_change %s", n.By, n.kind(), called, place, n.Text, answer)
+	text := fmt.Sprintf("- %s, %s%s, on %s:\n  %q", n.By, n.kind(), called, place, n.Text)
+	if n.Thread != "" {
+		text += "\n  To answer: vault_change " + n.reply("a-")
+	}
+	return text
 }
 
 func talkText(notes []note) string {

@@ -81,9 +81,10 @@ func (a *activity) did(what deed, stored bool) {
 // didIn is for a relay whose calls all come from the one conversation it reports.
 func (a *activity) didIn(_ string, what deed, stored bool) { a.did(what, stored) }
 
+// lend takes note of what a person asked. A word without a thread, such as a task that was taken back, is to be followed and has nobody to answer.
 func (a *activity) lend(notes []note) {
 	for _, each := range notes {
-		if each.Request {
+		if each.Request && each.Thread != "" {
 			a.owed = append(a.owed, &debt{note: each})
 		}
 	}

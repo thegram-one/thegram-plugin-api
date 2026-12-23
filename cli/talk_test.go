@@ -182,6 +182,9 @@ func TestTheWordsSayWhoseTheyAreAndHowToAnswer(t *testing.T) {
 			t.Errorf("%s\nlacks %s", text, want)
 		}
 	}
+	if told := talkText([]note{{ID: "c3", Path: "@mounts/v/Plan.gram", Ref: "@mounts/v/Plan.gram#t1", By: "Roy, a person", Person: true, Request: true, Text: "Roy took this task back"}}); !strings.Contains(told, "took this task back") || strings.Contains(told, "To answer") {
+		t.Errorf("a word without a thread: %s", told)
+	}
 	if talkText(nil) != "" {
 		t.Error("no words are still words")
 	}
