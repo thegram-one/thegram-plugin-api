@@ -59,7 +59,7 @@ type relay struct {
 	mu      sync.Mutex
 	version string
 	used    bool
-	pending map[string]context.CancelFunc
+	pending map[string]*context.CancelFunc
 }
 
 func sessionID(agent string) string {
@@ -88,7 +88,7 @@ func newRelay(server, agent string, key func() (string, error), out io.Writer) *
 		client:   &http.Client{Timeout: answerLimit, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }},
 		out:      out,
 		session:  sessionID(agent),
-		pending:  map[string]context.CancelFunc{},
+		pending:  map[string]*context.CancelFunc{},
 	}
 }
 
@@ -159,7 +159,7 @@ func (r *relay) accept(ctx context.Context, running *sync.WaitGroup, line []byte
 	_ = json.Unmarshal(sent.Params, &params)
 	if len(sent.ID) == 0 || sent.Method == "" {
 		if sent.Method == "notifications/cancelled" {
-			r.forget(params.RequestID)
+			r.cancel(params.RequestID)
 		}
 		return
 	}
@@ -172,24 +172,27 @@ func (r *relay) accept(ctx context.Context, running *sync.WaitGroup, line []byte
 	}
 	call, cancel := context.WithCancel(ctx)
 	r.mu.Lock()
-	r.pending[string(sent.ID)] = cancel
+	r.pending[string(sent.ID)] = &cancel
 	r.mu.Unlock()
 	if r.followed != nil && sent.Method == toolCall {
 		r.followed.hear(happening{At: time.Now().UnixMicro(), Event: "PreToolUse", Tool: ownTool})
 	}
 	running.Go(func() {
-		defer r.forget(sent.ID)
 		r.answer(call, sent, params, line)
+		cancel()
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		if r.pending[string(sent.ID)] == &cancel {
+			delete(r.pending, string(sent.ID))
+		}
 	})
 }
 
-func (r *relay) forget(id json.RawMessage) {
+func (r *relay) cancel(id json.RawMessage) {
 	r.mu.Lock()
-	cancel := r.pending[string(id)]
-	delete(r.pending, string(id))
-	r.mu.Unlock()
-	if cancel != nil {
-		cancel()
+	defer r.mu.Unlock()
+	if cancel := r.pending[string(id)]; cancel != nil {
+		(*cancel)()
 	}
 }
 

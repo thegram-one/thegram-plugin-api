@@ -8,6 +8,7 @@
 - New: an agent that is not on the list, such as Grok Bot, connects by adding `~/.thegram/bin/thegram mcp "Grok Bot"` as its MCP server. It appears in Thegram under that name.
 - New: agents without hooks (Hermes, Grok Bot and others) are shown at work while they use Thegram, and get the comments on their task with the answer to their next call.
 - Fixed: where the home folder is reached through a symbolic link, `thegram status` and `thegram uninstall` did not recognize the connections, and `uninstall` left them behind.
+- Fixed: an agent that gives its next call the number of the one just answered could wait for an answer that never came.
 
 ## Guides — 2026-12-23
 
