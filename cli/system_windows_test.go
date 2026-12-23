@@ -62,7 +62,7 @@ func inDesktopApp(version string) []string {
 }
 
 func TestAHookRunsInEveryShellAnAgentMayUse(t *testing.T) {
-	for _, folder := range []string{"plain", "김민지", "Kim Min's folder", "a(b) & c"} {
+	for _, folder := range []string{"plain", "김민지", "Kim Min's folder"} {
 		h := home{filepath.Join(t.TempDir(), folder)}
 		if err := writeFile(h.program(), []byte(saying("ran $*", 0)), 0o755); err != nil {
 			t.Fatal(err)
@@ -78,6 +78,13 @@ func TestAHookRunsInEveryShellAnAgentMayUse(t *testing.T) {
 				t.Errorf("%s in %q: %s said %q (%v)", h.hookCommand(), folder, name, got, err)
 			}
 		}
+	}
+}
+
+func TestHooksAreNotPutForAFolderAShellWouldReadAsCommands(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "settings.json")
+	if err := (home{`C:\Users\a & b\.thegram`}).putHooks(path, []string{"Stop"}, true); err == nil || exists(path) {
+		t.Errorf("put hooks: %v", err)
 	}
 }
 

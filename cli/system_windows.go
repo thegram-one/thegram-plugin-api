@@ -20,6 +20,8 @@ const (
 	programName  = "thegram.exe"
 	stillRunning = 259
 	replaced     = ".replaced-"
+
+	unsafeInHooks = " \t'\"`$&|;<>()^%!*?[]{},=@#"
 )
 
 var agentEnvironment map[string]string
@@ -130,7 +132,7 @@ func dropProgram(path string) error {
 }
 
 func hookProgram(path string) string {
-	if strings.ContainsAny(path, " \t'\"`$&|;<>()^%!*?[]{},=@#") {
+	if strings.ContainsAny(path, unsafeInHooks) {
 		if short, err := shortPath(path); err == nil {
 			path = short
 		}

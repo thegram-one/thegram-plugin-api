@@ -11,7 +11,10 @@ import (
 	"syscall"
 )
 
-const programName = "thegram"
+const (
+	programName   = "thegram"
+	unsafeInHooks = "\x00"
+)
 
 var agentEnvironment = map[string]string{processVariable: "!echo $PPID"}
 

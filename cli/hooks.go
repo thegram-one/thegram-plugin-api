@@ -74,6 +74,9 @@ func (h home) ownsHook(element *hujson.Value) bool {
 }
 
 func (h home) putHooks(path string, events []string, wakes bool) error {
+	if strings.ContainsAny(hookProgram(h.program()), unsafeInHooks) {
+		return fmt.Errorf("hooks cannot run a program in %s: its name has one of %s", h.dir, unsafeInHooks)
+	}
 	return editJSON(path, func(document *hujson.Value, indent string) error {
 		h.takeHooks(document, events)
 		for _, event := range events {
@@ -209,7 +212,7 @@ func claudeHook(h home) error {
 func claudeUnhook(h home) error { return h.dropHooks(claudeSettings()) }
 
 func ownChore(dir string) bool {
-	memories := inHome("CODEX_HOME", ".codex", "memories")
+	dir, memories := filepath.Clean(dir), inHome("CODEX_HOME", ".codex", "memories")
 	return dir == memories || strings.HasPrefix(dir, memories+string(filepath.Separator))
 }
 
