@@ -1,5 +1,9 @@
 # Changelog
 
+## Guides — 2026-12-23
+
+- README and `INSTALL.md` no longer ask for a read-only key limited to a few vaults, which left agents unable to save. A new key follows the person's shared permissions, and they can narrow it when they make it or later.
+
 ## 5.20.0 — 2026-12-23
 
 - Skill: copied from `thegram-vault` 8137b496 (#1036; `SKILL.md` 481a953a…, `WORK.md` 736a6b3a…). `WORK.md`: a task is work one run can take and close on its own, and what a run does itself in one go is lines of the task's `steps`. Setting a task `active` needs no `base_revision` and holds it for two hours, extended by every call; `E_TASK_HELD` says another run has it. One edit closes it, with no evidence, handoff or comment. A missing credential, spend or term is a `blocker` record instead of a task, and work that repeats is written as a skill. `SKILL.md`: a record with `standing: doubted` is corrected or confirmed by the work that uses it; there is no queue to settle.

@@ -25,7 +25,7 @@ It covers every host that takes a header, not only the four named here (Grok, Mu
 
 ## 1. Issue a scoped key
 
-Sign in at https://vault.thegram.one/, open **Settings > Connect AI**, name the key for the agent or service, select only the vaults it needs and grant the minimum permissions. Prefer read access unless writes are required. Writing needs write access. A key expires within 90 days and its secret is shown once. It cannot exceed your vault membership or your organization's policy, and a vault grant is not a sandbox for single documents.
+Sign in at https://vault.thegram.one/, open **Settings > Connect AI**, and name the key for the agent or service. A new key follows your shared permissions, which allow every vault until you narrow them; to give one key less, turn on **Set this key separately** while making it, or change it there later. Writing needs edit access. A key expires after 90 days unless you choose another period, and its secret is shown once. It cannot exceed your vault membership or your organization's policy, and a vault grant is not a sandbox for single documents.
 
 The Thegram CLI connects every coding agent on a computer with one key. By hand, use a separate key for each agent or service. Never paste the key into a command argument, a repository, shell history or a URL.
 
