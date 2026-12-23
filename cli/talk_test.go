@@ -307,6 +307,9 @@ func TestAWatchedAgentHearsTheWordsByItself(t *testing.T) {
 
 func TestTheHooksOfConnectedAgentsAreRenewedOnceAfterAnUpdate(t *testing.T) {
 	h, _, _ := hookedHome(t)
+	if err := writeJSON(h.settings(), settings{Server: "http://unused.test", Updates: "http://unused.test", Hooks: true, HookedBy: "0.3.1"}); err != nil {
+		t.Fatal(err)
+	}
 	bin, dir := t.TempDir(), t.TempDir()
 	for _, name := range []string{"omp", "pi"} {
 		if err := os.WriteFile(filepath.Join(bin, name+filepath.Ext(programName)), []byte(saying("{}", 0)), 0o700); err != nil {

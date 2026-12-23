@@ -216,7 +216,7 @@ func hookedHome(t *testing.T) (h home, environment []string, told chan toldCall)
 		t.Fatal(err)
 	}
 	h = home{filepath.Join(short, "h")}
-	if err := writeJSON(h.settings(), settings{Server: server.URL, Updates: "http://unused.test", Hooks: true}); err != nil {
+	if err := writeJSON(h.settings(), settings{Server: server.URL, Updates: "http://unused.test", Hooks: true, HookedBy: release}); err != nil {
 		t.Fatal(err)
 	}
 	environment = append(slices.DeleteFunc(os.Environ(), func(each string) bool { return strings.HasPrefix(each, "THEGRAM_") }), "THEGRAM_TEST_PROGRAM=1")
