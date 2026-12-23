@@ -73,7 +73,8 @@ func withToolsAllowed(text string) string {
 
 // withoutAccountApp turns off the Thegram app that a ChatGPT account brings to Codex, on this computer only. Work done through it belongs to no session here, so no comment would reach it.
 func withoutAccountApp(text string) string {
-	if strings.Contains(text, accountApp) || inlineApps.MatchString(text) {
+	top, _, _ := strings.Cut("\n"+text, "\n[")
+	if strings.Contains(text, accountApp) || inlineApps.MatchString(top) {
 		return text
 	}
 	return strings.TrimRight(text, "\n") + "\n" + accountAppOff

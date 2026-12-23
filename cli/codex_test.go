@@ -152,6 +152,78 @@ func TestBeforeItsHooksAreApprovedCodexHearsInItsAnswersAndAtRest(t *testing.T) 
 	})
 }
 
+func TestCodexIsRemindedOfAPersonItHasNotAnswered(t *testing.T) {
+	unanswered := func(text string) bool { return strings.Contains(text, "has no answer yet") }
+	tool := func(l *listening) (held bool, text string) {
+		said := l.take(happening{At: time.Now().UnixMicro(), Event: "PreToolUse", Tool: "Bash", Session: "a", Takes: true, Holds: true})
+		if said.Hold {
+			return true, stopText(said)
+		}
+		time.Sleep(time.Second)
+		return false, stopText(l.take(happening{At: time.Now().UnixMicro(), Event: "PostToolUse", Session: "a", Takes: true}))
+	}
+	stops := func(l *listening) string {
+		return stopText(l.take(happening{At: time.Now().UnixMicro(), Event: "Stop", Session: "a", Takes: true}))
+	}
+	t.Run("whose words held a call back", func(t *testing.T) {
+		r := &reports{every: 5}
+		resting(t, r, new(atomic.Bool), func(l *listening, _ chan queued) {
+			l.step = codexStep
+			l.serve("a")
+			l.hear(happening{At: time.Now().UnixMicro(), Event: "UserPromptSubmit", Session: "a"})
+			r.write(asking("c1"))
+			time.Sleep(beatEvery)
+			if held, text := tool(l); !held || unanswered(text) {
+				t.Fatalf("held %v: %s", held, text)
+			}
+			time.Sleep(2 * codexStep)
+			if held, text := tool(l); held || !unanswered(text) {
+				t.Errorf("held %v, and the next step said %q", held, text)
+			}
+			if got := stops(l); !unanswered(got) {
+				t.Errorf("stopped with %q", got)
+			}
+		})
+	})
+	t.Run("whose words woke it", func(t *testing.T) {
+		r := &reports{every: 5}
+		resting(t, r, new(atomic.Bool), func(l *listening, woken chan queued) {
+			l.serve("a")
+			l.hear(happening{At: time.Now().UnixMicro(), Event: "Interrupt", Session: "a"})
+			r.write(asking("c1"))
+			<-woken
+			l.hear(happening{At: time.Now().UnixMicro(), Event: "UserPromptSubmit", Session: "a"})
+			if _, text := tool(l); !unanswered(text) {
+				t.Errorf("the first step said %q", text)
+			}
+			l.did(deed{Answers: "ct_1"}, true)
+			if got := stops(l); got != "" {
+				t.Errorf("reminded although it answered: %s", got)
+			}
+		})
+	})
+	t.Run("before its hooks are approved", func(t *testing.T) {
+		r := &reports{every: 5}
+		body := []byte(`{"jsonrpc":"2.0","id":1,"result":{"content":[]}}`)
+		resting(t, r, new(atomic.Bool), func(l *listening, _ chan queued) {
+			l.serve("a")
+			l.called("a", false)
+			r.write(asking("c1"))
+			time.Sleep(6 * time.Second)
+			if got := string(l.inAnswer(body)); !strings.Contains(got, "a-c1") || unanswered(got) {
+				t.Fatalf("the first call was answered %s", got)
+			}
+			if got := string(l.inAnswer(body)); got != string(body) {
+				t.Errorf("reminded by a call sent beside it: %s", got)
+			}
+			l.called("a", false)
+			if got := string(l.inAnswer(body)); !unanswered(got) {
+				t.Errorf("the next call was answered %s", got)
+			}
+		})
+	})
+}
+
 func TestCodexKeepsOneConnectionForEachConversation(t *testing.T) {
 	f := newFakeThegram(t)
 	for _, alone := range []bool{true, false} {
@@ -182,9 +254,13 @@ func TestCodexUsesThisConnectionAloneAndThePersonsChoicesStay(t *testing.T) {
 			"[mcp_servers.thegram]\ndefault_tools_approval_mode = \"prompt\"\n\n[apps." + accountApp + "]\nenabled = true\n",
 			"[mcp_servers.thegram]\ndefault_tools_approval_mode = \"prompt\"\n\n[apps." + accountApp + "]\nenabled = true\n",
 		},
-		"apps = {}\n[mcp_servers.thegram-old]\ncommand = \"t\"\n": {
-			"apps = {}\n[mcp_servers.thegram-old]\ncommand = \"t\"\n",
-			"apps = {}\n[mcp_servers.thegram-old]\ncommand = \"t\"\n",
+		"model = \"x\"\n\n[features]\napps = true\n": {
+			"model = \"x\"\n\n[features]\napps = true\n" + accountAppOff,
+			"model = \"x\"\n\n[features]\napps = true\n",
+		},
+		"model = \"x\"\n\napps = {}\n[mcp_servers.thegram-old]\ncommand = \"t\"\n": {
+			"model = \"x\"\n\napps = {}\n[mcp_servers.thegram-old]\ncommand = \"t\"\n",
+			"model = \"x\"\n\napps = {}\n[mcp_servers.thegram-old]\ncommand = \"t\"\n",
 		},
 	} {
 		if err := os.WriteFile(codexConfig(), []byte(held), 0o600); err != nil {
