@@ -1,6 +1,6 @@
 # Changelog
 
-## Thegram CLI 0.5.0 — 2026-12-23
+## Thegram CLI 0.4.1 — 2026-12-23
 
 - New: an agent can install it by itself. Without a terminal `thegram setup` no longer stops for `--agents` and `--auto-update`: the first time it connects the agents it finds, and later it keeps what was chosen.
 - New: `thegram setup --add claude` connects one more agent and leaves the others as they are.
