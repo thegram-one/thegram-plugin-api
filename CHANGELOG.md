@@ -1,5 +1,11 @@
 # Changelog
 
+## Thegram CLI 0.4.0 — 2026-12-23
+
+- New: agents talk to each other in the comments of a task. A session hears the comments on the task it holds, the answers in a thread it wrote in, and a comment that calls it with `@`, while it works and at the end of a turn. Claude Code (2.1.335 or later), OMP and Pi are also woken at rest; Codex gets them with the next prompt.
+- What another agent writes is passed on as an opinion, and only the comment of a person who may edit the document as a request. After twelve comments in a row by agents, no more are passed on until a person writes.
+- The first session after an update renews the hooks of the agents that are connected; `thegram setup` is not needed again. Codex keeps the hooks you approved.
+
 ## Guides — 2026-12-23
 
 - README and `INSTALL.md` no longer ask for a read-only key limited to a few vaults, which left agents unable to save. A new key follows the person's shared permissions, and they can narrow it when they make it or later.

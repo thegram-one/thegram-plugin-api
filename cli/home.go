@@ -23,6 +23,7 @@ type settings struct {
 	Updates    string `json:"updates"`
 	AutoUpdate bool   `json:"auto_update"`
 	Hooks      bool   `json:"hooks"`
+	HookedBy   string `json:"hooked_by,omitempty"`
 }
 
 type home struct {

@@ -33,20 +33,20 @@ const (
 	processVariable = "THEGRAM_AGENT_PROCESS"
 )
 
-func (r *relay) report(ctx context.Context, told report) ([]heldTask, error) {
+func (r *relay) report(ctx context.Context, told report) (answered, error) {
 	ctx, cancel := context.WithTimeout(ctx, reportLimit)
 	defer cancel()
 	raw, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": "thegram-run", "method": "thegram/run", "params": told})
 	if err != nil {
-		return nil, err
+		return answered{}, err
 	}
 	response, err := r.post(ctx, message{}, messageParams{}, raw)
 	if err != nil {
-		return nil, err
+		return answered{}, err
 	}
 	defer response.Body.Close()
 	if response.StatusCode == http.StatusUnauthorized {
-		return nil, refusedReport{response.StatusCode}
+		return answered{}, refusedReport{response.StatusCode}
 	}
 	var said struct {
 		Result answered `json:"result"`
@@ -55,15 +55,15 @@ func (r *relay) report(ctx context.Context, told report) ([]heldTask, error) {
 		} `json:"error"`
 	}
 	if err := json.NewDecoder(response.Body).Decode(&said); err != nil {
-		return nil, fmt.Errorf("HTTP %d: %w", response.StatusCode, err)
+		return answered{}, fmt.Errorf("HTTP %d: %w", response.StatusCode, err)
 	}
 	switch {
 	case said.Error == nil:
-		return said.Result.Held, nil
+		return said.Result, nil
 	case said.Error.Code == codeNoMethod || said.Error.Code == codeNoParams:
-		return nil, refusedReport{said.Error.Code}
+		return answered{}, refusedReport{said.Error.Code}
 	}
-	return nil, fmt.Errorf("the report was answered with code %d", said.Error.Code)
+	return answered{}, fmt.Errorf("the report was answered with code %d", said.Error.Code)
 }
 
 func startText(whole, part int64) string {
@@ -207,6 +207,7 @@ func (h home) watch(r *relay, agent string, process int) {
 	}
 	here, _ := os.Getwd()
 	l := &listening{activity: newActivity(r.report), agent: agent, place: realPath(here)}
+	l.hears = agent != "opencode"
 	if agent == "codex" {
 		l.settled = func(session string) {
 			for _, path := range h.socketsOf(process) {
@@ -243,16 +244,31 @@ func (l *listening) answer(connection net.Conn) {
 		return
 	}
 	var said answered
-	if heard.Event == settledEvent {
+	switch {
+	case heard.Event == settledEvent:
 		l.release(heard.Session)
-	} else if said.Mine = l.mine(heard); said.Mine {
-		said.Held = l.take(heard)
+	case !l.mine(heard):
+	case heard.Event == waitEvent:
+		_ = connection.SetDeadline(time.Time{})
+		ctx, left := context.WithCancel(context.Background())
+		go func() {
+			defer left()
+			_, _ = connection.Read(make([]byte, 1))
+		}()
+		said.Notes = l.await(ctx, heard)
+		said.Mine = true
+	default:
+		said = l.take(heard)
+		said.Mine = true
 	}
 	raw, _ := json.Marshal(said)
-	_, _ = connection.Write(append(raw, '\n'))
+	if _, err := connection.Write(append(raw, '\n')); err != nil && len(said.Notes) > 0 {
+		l.keep(said.Notes)
+	}
 }
 
-func (h home) serveWatch(agent string, in io.Reader, out io.Writer) error {
+func (h home) serveWatch(args []string, in io.Reader, out io.Writer) error {
+	agent, talks := strings.Join(args[:min(len(args), 1)], ""), len(args) > 1
 	chosen, err := h.readSettings()
 	if err != nil || !chosen.Hooks {
 		return err
@@ -265,6 +281,21 @@ func (h home) serveWatch(agent string, in io.Reader, out io.Writer) error {
 	r := newRelay(chosen.Server, agent, h.readKey, io.Discard)
 	r.session = sharedSession(agent, key, os.Getppid())
 	seen := newActivity(r.report)
+	var writing sync.Mutex
+	write := func(said answered) error {
+		raw, _ := json.Marshal(said)
+		writing.Lock()
+		defer writing.Unlock()
+		_, err := out.Write(append(raw, '\n'))
+		return err
+	}
+	if seen.hears = talks; talks {
+		seen.push = func(notes []note) {
+			if write(answered{Say: talkText(notes)}) != nil {
+				seen.keep(notes)
+			}
+		}
+	}
 	stop := seen.start()
 	defer r.end()
 	defer stop()
@@ -274,18 +305,18 @@ func (h home) serveWatch(agent string, in io.Reader, out io.Writer) error {
 		if err := lines.Decode(&heard); err != nil {
 			return nil
 		}
-		held := seen.take(heard)
+		heard.Takes = talks && heard.asks()
+		said := seen.take(heard)
 		if !heard.asks() {
 			continue
 		}
-		raw, _ := json.Marshal(answered{Mine: true, Held: held})
-		if _, err := out.Write(append(raw, '\n')); err != nil {
+		if write(answered{Mine: true, Held: said.Held, Say: stopText(said)}) != nil {
 			return nil
 		}
 	}
 }
 
-func (h home) pass(heard happening) []heldTask {
+func (h home) pass(heard happening) answered {
 	process := os.Getppid()
 	var paths []string
 	for range ancestorsMost {
@@ -297,11 +328,11 @@ func (h home) pass(heard happening) []heldTask {
 	for heard.Round = range rounds {
 		for _, path := range paths {
 			if said := tell(path, heard); said.Mine {
-				return said.Held
+				return said
 			}
 		}
 	}
-	return nil
+	return answered{}
 }
 
 func tell(path string, heard happening) (said answered) {
@@ -310,7 +341,9 @@ func tell(path string, heard happening) (said answered) {
 		return said
 	}
 	defer connection.Close()
-	_ = connection.SetDeadline(time.Now().Add(askLimit + dialLimit))
+	if heard.Event != waitEvent {
+		_ = connection.SetDeadline(time.Now().Add(askLimit + dialLimit))
+	}
 	raw, err := json.Marshal(heard)
 	if err != nil {
 		return said
@@ -327,7 +360,15 @@ const reminderText = `This session still holds work in Thegram:
 {tasks}
 For each one: criterion met, close it now with vault_change (status completed, its steps set). Not going on with it, set it back to open with a one-line comment for the next reader. Waiting for the person's answer or still in the middle of it, leave it and finish.`
 
+func stopText(said answered) string {
+	parts := []string{talkText(said.Notes), reminder(said.Held)}
+	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), "\n\n")
+}
+
 func reminder(held []heldTask) string {
+	if len(held) == 0 {
+		return ""
+	}
 	lines := make([]string, len(held))
 	for at, each := range held {
 		lines[at] = fmt.Sprintf("- %s (%s)", each.Title, each.Ref)
@@ -340,15 +381,20 @@ func (h home) hook(in io.Reader, out io.Writer) {
 	if json.NewDecoder(in).Decode(&heard) != nil || ownChore(heard.Place) {
 		return
 	}
-	held := h.pass(heard)
+	heard.Takes = true
+	said := h.pass(heard)
+	text := stopText(said)
+	if heard.Event == "SessionStart" {
+		text = strings.TrimSuffix(guidance+"\n\n"+text, "\n\n")
+	}
 	var answer any
 	switch {
-	case heard.Event == "SessionStart":
-		answer = map[string]any{"hookSpecificOutput": map[string]string{"hookEventName": heard.Event, "additionalContext": guidance}}
-	case len(held) > 0:
-		answer = map[string]string{"decision": "block", "reason": reminder(held)}
-	default:
+	case text == "":
 		return
+	case heard.asks():
+		answer = map[string]string{"decision": "block", "reason": text}
+	default:
+		answer = map[string]any{"hookSpecificOutput": map[string]string{"hookEventName": heard.Event, "additionalContext": text}}
 	}
 	var line bytes.Buffer
 	encoder := json.NewEncoder(&line)
@@ -356,4 +402,18 @@ func (h home) hook(in io.Reader, out io.Writer) {
 	if encoder.Encode(answer) == nil {
 		_, _ = out.Write(line.Bytes())
 	}
+}
+
+func (h home) waitForTalk(in io.Reader, out io.Writer) (code int) {
+	heard := happening{At: time.Now().UnixMicro()}
+	if json.NewDecoder(in).Decode(&heard) != nil {
+		return 0
+	}
+	heard.Event = waitEvent
+	said := h.pass(heard)
+	if len(said.Notes) == 0 {
+		return 0
+	}
+	fmt.Fprintln(out, talkText(said.Notes))
+	return 2
 }

@@ -37,6 +37,9 @@ func start(args []string) error {
 		return err
 	}
 	if len(args) > 0 && args[0] == "hook" {
+		if len(args) > 1 && args[1] == "wait" {
+			os.Exit(h.waitForTalk(os.Stdin, os.Stderr))
+		}
 		h.hook(os.Stdin, os.Stdout)
 		return nil
 	}
@@ -53,7 +56,7 @@ func start(args []string) error {
 	case "mcp":
 		return h.serveMCP(strings.Join(args, ""))
 	case "watch":
-		return h.serveWatch(strings.Join(args, ""), os.Stdin, os.Stdout)
+		return h.serveWatch(args, os.Stdin, os.Stdout)
 	case "setup":
 		return h.setup(args)
 	case "status":
@@ -109,6 +112,9 @@ func (h home) serveMCP(agent string) error {
 		return err
 	}
 	h.updateBehind()
+	if chosen.Hooks && chosen.HookedBy != release {
+		go h.renewHooks()
+	}
 	signal.Ignore(syscall.SIGPIPE)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
 	defer stop()

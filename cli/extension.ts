@@ -1,16 +1,17 @@
 import { spawn, type ChildProcess } from "node:child_process"
 import { createInterface } from "node:readline"
 
-type Held = { ref: string; title: string }
 type Happening = { hook_event_name: string; cwd?: string; tool_name?: string; agent_id?: string; agent_type?: string }
 type Heard = { toolName?: string; willContinue?: boolean }
 type Context = { cwd?: string; agent?: { kind?: string }; agentKind?: string }
 type Handler = (heard: Heard | undefined, ctx: Context | undefined) => unknown
+type Message = { customType: string; content: string; display: boolean }
 type Host = {
   on(name: string, handler: Handler): void
+  sendMessage(message: Message, options: { deliverAs: string; triggerTurn: boolean }): void
   events?: { on(name: string, handler: (heard: unknown) => void): unknown }
 }
-type Watch = { child?: ChildProcess; startedAt: number; last: number; asked: ((held: Held[]) => void)[] }
+type Watch = { child?: ChildProcess; startedAt: number; last: number; asked: ((say: string) => void)[]; speak?: (say: string) => void }
 
 const program = "__THEGRAM_PROGRAM__"
 const agent: string = "__THEGRAM_AGENT__"
@@ -20,28 +21,30 @@ const key = Symbol.for("thegram-cli.watch")
 const shared = globalThis as { [key]?: Watch }
 const watch = (shared[key] ??= { startedAt: 0, last: 0, asked: [] })
 
-function heldIn(said: string): Held[] {
+function hear(line: string): void {
+  let said: { mine?: unknown; say?: unknown } | null
   try {
-    const answer: unknown = JSON.parse(said)
-    if (!answer || typeof answer !== "object" || !("held" in answer) || !Array.isArray(answer.held)) return []
-    return answer.held.filter((each) => typeof each?.ref === "string" && typeof each?.title === "string")
+    said = JSON.parse(line)
   } catch {
-    return []
+    return
   }
+  const say = typeof said?.say === "string" ? said.say : ""
+  if (said?.mine === true) watch.asked.shift()?.(say)
+  else if (say) watch.speak?.(say)
 }
 
 function running(): ChildProcess | undefined {
   if (watch.child || Date.now() - watch.startedAt < restartGap) return watch.child
   watch.startedAt = Date.now()
-  const child = spawn(program, ["watch", agent], { stdio: ["pipe", "pipe", "ignore"] })
+  const child = spawn(program, ["watch", agent, "talk"], { stdio: ["pipe", "pipe", "ignore"] })
   const gone = () => {
     if (watch.child === child) watch.child = undefined
-    for (const answer of watch.asked.splice(0)) answer([])
+    for (const answer of watch.asked.splice(0)) answer("")
   }
   child.on("error", gone)
   child.on("exit", gone)
   child.stdin.on("error", gone)
-  createInterface({ input: child.stdout }).on("line", (line) => watch.asked.shift()?.(heldIn(line)))
+  createInterface({ input: child.stdout }).on("line", hear)
   for (const each of [child, child.stdin, child.stdout]) if ("unref" in each && typeof each.unref === "function") each.unref()
   return (watch.child = child)
 }
@@ -51,18 +54,23 @@ function tell(happening: Happening): void {
   running()?.stdin?.write(JSON.stringify({ at: watch.last, ...happening }) + "\n")
 }
 
-function ask(happening: Happening): Promise<Held[]> {
-  const { promise, resolve } = Promise.withResolvers<Held[]>()
-  if (!running()) return Promise.resolve([])
+function ask(happening: Happening): Promise<string> {
+  const { promise, resolve } = Promise.withResolvers<string>()
+  if (!running()) return Promise.resolve("")
   watch.asked.push(resolve)
-  setTimeout(() => resolve([]), answerLimit)
+  setTimeout(() => resolve(""), answerLimit)
   tell(happening)
   return promise
 }
 
 export default function (pi: Host) {
   const main = (name: string, handle: Handler) =>
-    pi.on(name, (heard, ctx) => ((ctx?.agent?.kind ?? ctx?.agentKind) === "sub" ? undefined : handle(heard, ctx)))
+    pi.on(name, (heard, ctx) => {
+      if ((ctx?.agent?.kind ?? ctx?.agentKind) === "sub") return undefined
+      watch.speak = (say) =>
+        pi.sendMessage({ customType: "thegram", content: say, display: true }, { deliverAs: agent === "omp" ? "aside" : "steer", triggerTurn: true })
+      return handle(heard, ctx)
+    })
   const pass = (name: string, event: string) =>
     main(name, (heard, ctx) => tell({ hook_event_name: event, cwd: ctx?.cwd, tool_name: heard?.toolName }))
 
@@ -78,10 +86,8 @@ export default function (pi: Host) {
   pass("tool_approval_requested", "PermissionRequest")
   pass("tool_approval_resolved", "PreToolUse")
   main("session_stop", async (_heard, ctx) => {
-    const held = await ask({ hook_event_name: "Stop", cwd: ctx?.cwd })
-    if (held.length === 0) return undefined
-    const tasks = held.map((each) => `- ${each.title} (${each.ref})`).join("\n")
-    return { continue: true, additionalContext: "__THEGRAM_REMINDER__".replace("{tasks}", () => tasks) }
+    const say = await ask({ hook_event_name: "Stop", cwd: ctx?.cwd })
+    return say ? { continue: true, additionalContext: say } : undefined
   })
   pi.events?.on("task:subagent:lifecycle", (heard) => {
     if (!heard || typeof heard !== "object" || !("id" in heard) || typeof heard.id !== "string") return

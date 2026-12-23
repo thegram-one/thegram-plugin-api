@@ -40,6 +40,7 @@ type happening struct {
 	Helper  string `json:"agent_id,omitempty"`
 	Kind    string `json:"agent_type,omitempty"`
 	Round   int    `json:"round,omitempty"`
+	Takes   bool   `json:"takes,omitempty"`
 }
 
 func (e happening) asks() bool { return e.Event == "Stop" && e.Helper == "" }
@@ -112,6 +113,8 @@ type report struct {
 	What    string   `json:"what,omitempty"`
 	Place   string   `json:"place,omitempty"`
 	Helpers []helper `json:"helpers,omitempty"`
+	Hears   bool     `json:"hears,omitempty"`
+	Heard   []string `json:"heard,omitempty"`
 }
 
 func (r report) same(other report) bool {
@@ -124,8 +127,11 @@ type heldTask struct {
 }
 
 type answered struct {
-	Mine bool       `json:"mine"`
-	Held []heldTask `json:"held"`
+	Mine  bool       `json:"mine"`
+	Held  []heldTask `json:"held"`
+	Notes []note     `json:"notes,omitempty"`
+	Every int        `json:"every,omitempty"`
+	Say   string     `json:"say,omitempty"`
 }
 
 type refusedReport struct{ code int }
@@ -147,21 +153,29 @@ func (t *turn) rank() int { return slices.Index([]string{idle, working, waiting}
 
 type stopping struct {
 	happening happening
-	answer    chan []heldTask
+	asked     context.Context
+	answer    chan answered
 }
 
 type activity struct {
-	send  func(context.Context, report) ([]heldTask, error)
+	send  func(context.Context, report) (answered, error)
+	push  func([]note)
+	hears bool
 	stops chan stopping
 	wake  chan struct{}
 
 	mu      sync.Mutex
 	turns   map[string]*turn
 	helpers []helper
+	notes   []note
+	handed  []string
+	every   time.Duration
+	waiter  int
+	changed chan struct{}
 }
 
-func newActivity(send func(context.Context, report) ([]heldTask, error)) *activity {
-	return &activity{send: send, stops: make(chan stopping), wake: make(chan struct{}, 1), turns: map[string]*turn{}}
+func newActivity(send func(context.Context, report) (answered, error)) *activity {
+	return &activity{send: send, stops: make(chan stopping), wake: make(chan struct{}, 1), turns: map[string]*turn{}, every: beatEvery, changed: make(chan struct{})}
 }
 
 func (a *activity) start() (stop func()) {
@@ -174,10 +188,13 @@ func (a *activity) start() (stop func()) {
 	}
 }
 
-func (a *activity) take(heard happening) []heldTask {
+func (a *activity) take(heard happening) answered {
 	if !heard.asks() {
 		a.hear(heard)
-		return nil
+		if heard.Takes && heard.Helper == "" && slices.Contains(talkEvents, heard.Event) {
+			return answered{Notes: a.hand()}
+		}
+		return answered{}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), askLimit)
 	defer cancel()
@@ -188,7 +205,7 @@ func (a *activity) forget() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	clear(a.turns)
-	a.helpers = nil
+	a.helpers, a.notes, a.handed = nil, nil, nil
 }
 
 func (a *activity) hear(heard happening) {
@@ -198,11 +215,9 @@ func (a *activity) hear(heard happening) {
 	} else {
 		a.apply(heard)
 	}
+	a.stir()
 	a.mu.Unlock()
-	select {
-	case a.wake <- struct{}{}:
-	default:
-	}
+	a.nudge()
 }
 
 func (a *activity) apply(heard happening) {
@@ -265,11 +280,11 @@ func (a *activity) current() (report, bool) {
 	if first == nil {
 		return report{}, false
 	}
-	return report{first.state, first.what, first.place, a.helpers}, true
+	return report{State: first.state, What: first.what, Place: first.place, Helpers: a.helpers}, true
 }
 
 func (a *activity) run(ctx context.Context) {
-	beat := time.NewTicker(beatEvery)
+	beat := time.NewTimer(beatEvery)
 	defer beat.Stop()
 	var last report
 	var sentAt, pausedUntil time.Time
@@ -279,13 +294,27 @@ func (a *activity) run(ctx context.Context) {
 		if time.Now().Before(pausedUntil) {
 			return nil
 		}
-		held, err := a.send(ctx, told)
+		told.Hears, told.Heard = a.hears, a.unheard()
+		said, err := a.send(ctx, told)
 		sentAt, last = time.Now(), told
-		if _, is := err.(refusedReport); is {
+		defer func() { beat.Reset(a.next()) }()
+		if err == nil {
+			a.absorb(said, told.Heard)
+		} else if _, is := err.(refusedReport); is {
 			pausedUntil = time.Now().Add(refusedPause)
 		}
-		return held
+		return said.Held
 	}
+	pass := func(told report) {
+		tell(told)
+		if a.push == nil {
+			return
+		}
+		if notes := a.hand(); len(notes) > 0 {
+			a.push(notes)
+		}
+	}
+	settled := func(told report) bool { return told.same(last) && len(a.unheard()) == 0 }
 	for {
 		select {
 		case <-ctx.Done():
@@ -299,17 +328,22 @@ func (a *activity) run(ctx context.Context) {
 			for _, each := range held {
 				reminded[each.Ref] = time.Now()
 			}
-			if len(held) == 0 {
+			var notes []note
+			if stop.happening.Takes && stop.asked.Err() == nil {
+				notes = a.hand()
+			}
+			if len(held) == 0 && len(notes) == 0 {
 				a.hear(stop.happening)
 			}
-			stop.answer <- held
+			stop.answer <- answered{Held: held, Notes: notes}
 		case <-beat.C:
+			beat.Reset(a.next())
 			if told, started := a.current(); started {
-				tell(told)
+				pass(told)
 			}
 		case <-a.wake:
 			told, started := a.current()
-			if !started || told.same(last) {
+			if !started || settled(told) {
 				continue
 			}
 			if wait := reportGap - time.Since(sentAt); told.State == last.State && wait > 0 {
@@ -318,28 +352,28 @@ func (a *activity) run(ctx context.Context) {
 				}
 				continue
 			}
-			tell(told)
+			pass(told)
 		case <-later:
 			later = nil
-			if told, started := a.current(); started && !told.same(last) {
-				tell(told)
+			if told, started := a.current(); started && !settled(told) {
+				pass(told)
 			}
 		}
 	}
 }
 
-func (a *activity) stop(ctx context.Context, heard happening) []heldTask {
-	asked := stopping{heard, make(chan []heldTask, 1)}
+func (a *activity) stop(ctx context.Context, heard happening) answered {
+	asked := stopping{heard, ctx, make(chan answered, 1)}
 	select {
 	case a.stops <- asked:
 	case <-ctx.Done():
 		a.hear(heard)
-		return nil
+		return answered{}
 	}
 	select {
-	case held := <-asked.answer:
-		return held
+	case said := <-asked.answer:
+		return said
 	case <-ctx.Done():
-		return nil
+		return answered{}
 	}
 }
