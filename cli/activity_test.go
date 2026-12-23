@@ -351,7 +351,7 @@ func TestAHookReachesTheConnectionOfItsAgent(t *testing.T) {
 	if said := hook(secret); said != "" {
 		t.Errorf("a tool hook said %q", said)
 	}
-	if got := <-told; !strings.HasPrefix(got.session, "claude.") || got.params != `{"state":"working","what":"command","place":"shop","hears":true}` {
+	if got := <-told; !strings.HasPrefix(got.session, "claude.") || got.params != `{"state":"working","what":"command","place":"shop","hears":true,"reminds":true}` {
 		t.Errorf("told %+v", got)
 	}
 	if said := hook(`{"hook_event_name":"Stop","stop_hook_active":false}`); !strings.Contains(said, `{"decision":"block","reason":"This session still holds work in Thegram:\n- Fix the <cart> (work/shop.gram#t-1)\n`) {

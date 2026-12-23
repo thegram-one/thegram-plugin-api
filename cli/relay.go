@@ -55,6 +55,7 @@ type relay struct {
 
 	outlived func() bool
 	followed *activity
+	did      func(conversation string, what deed, stored bool)
 
 	mu      sync.Mutex
 	version string
@@ -174,6 +175,9 @@ func (r *relay) accept(ctx context.Context, running *sync.WaitGroup, line []byte
 	r.mu.Lock()
 	r.pending[string(sent.ID)] = &cancel
 	r.mu.Unlock()
+	if r.did != nil && sent.Method == toolCall {
+		r.did(params.Meta.Session, deedOf(line), true)
+	}
 	if r.followed != nil && sent.Method == toolCall {
 		r.followed.hear(happening{At: time.Now().UnixMicro(), Event: "PreToolUse", Tool: ownTool})
 	}
@@ -197,6 +201,12 @@ func (r *relay) cancel(id json.RawMessage) {
 }
 
 func (r *relay) answer(ctx context.Context, sent message, params messageParams, line []byte) {
+	stored := false
+	defer func() {
+		if !stored && r.did != nil && sent.Method == toolCall {
+			r.did(params.Meta.Session, deedOf(line), false)
+		}
+	}()
 	response, err := r.post(ctx, sent, params, line)
 	if ctx.Err() != nil {
 		return
@@ -233,6 +243,7 @@ func (r *relay) answer(ctx context.Context, sent message, params messageParams, 
 		r.version = said.Result.Protocol
 		r.mu.Unlock()
 	}
+	stored = !refusedCall(body)
 	if r.followed != nil && sent.Method == toolCall {
 		body = r.followed.tellIn(body)
 	}

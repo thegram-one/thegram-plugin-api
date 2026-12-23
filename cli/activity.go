@@ -115,6 +115,7 @@ type report struct {
 	Helpers []helper `json:"helpers,omitempty"`
 	Hears   bool     `json:"hears,omitempty"`
 	Heard   []string `json:"heard,omitempty"`
+	Reminds bool     `json:"reminds,omitempty"`
 }
 
 func (r report) same(other report) bool {
@@ -131,6 +132,7 @@ type answered struct {
 	Held  []heldTask `json:"held"`
 	Notes []note     `json:"notes,omitempty"`
 	Every int        `json:"every,omitempty"`
+	Owed  string     `json:"owed,omitempty"`
 	Say   string     `json:"say,omitempty"`
 }
 
@@ -158,12 +160,13 @@ type stopping struct {
 }
 
 type activity struct {
-	send  func(context.Context, report) (answered, error)
-	push  func([]note)
-	hears bool
-	rests time.Duration
-	stops chan stopping
-	wake  chan struct{}
+	send    func(context.Context, report) (answered, error)
+	push    func([]note)
+	hears   bool
+	reminds bool
+	rests   time.Duration
+	stops   chan stopping
+	wake    chan struct{}
 
 	mu      sync.Mutex
 	turns   map[string]*turn
@@ -172,6 +175,8 @@ type activity struct {
 	handed  []string
 	every   time.Duration
 	waiter  int
+	owed    []*debt
+	worked  int64
 	changed chan struct{}
 }
 
@@ -193,7 +198,8 @@ func (a *activity) take(heard happening) answered {
 	if !heard.asks() {
 		a.hear(heard)
 		if heard.Takes && heard.Helper == "" && slices.Contains(talkEvents, heard.Event) {
-			return answered{Notes: a.hand()}
+			owed := a.owes(false)
+			return answered{Notes: a.hand(), Owed: owed}
 		}
 		return answered{}
 	}
@@ -206,7 +212,7 @@ func (a *activity) forget() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	clear(a.turns)
-	a.helpers, a.notes, a.handed = nil, nil, nil
+	a.helpers, a.notes, a.handed, a.owed = nil, nil, nil, nil
 }
 
 func (a *activity) hear(heard happening) {
@@ -232,6 +238,16 @@ func (a *activity) apply(heard happening) {
 		next.place = held.place
 	}
 	a.turns[heard.Session] = next
+	if next.tool {
+		if held == nil || !held.tool {
+			for _, each := range a.owed {
+				each.steps++
+			}
+		}
+		if what != "thegram" && what != "read" && what != "question" && what != "approval" {
+			a.worked = heard.At
+		}
+	}
 }
 
 func (a *activity) applyHelper(heard happening) {
@@ -295,7 +311,7 @@ func (a *activity) run(ctx context.Context) {
 		if time.Now().Before(pausedUntil) {
 			return nil
 		}
-		told.Hears, told.Heard = a.hears, a.unheard()
+		told.Hears, told.Heard, told.Reminds = a.hears, a.unheard(), a.hears && a.reminds
 		said, err := a.send(ctx, told)
 		sentAt, last = time.Now(), told
 		defer func() { beat.Reset(a.next()) }()
@@ -329,14 +345,15 @@ func (a *activity) run(ctx context.Context) {
 			for _, each := range held {
 				reminded[each.Ref] = time.Now()
 			}
-			var notes []note
+			said := answered{Held: held}
 			if stop.happening.Takes && stop.asked.Err() == nil {
-				notes = a.hand()
+				said.Owed = a.owes(true)
+				said.Notes = a.hand()
 			}
-			if len(held) == 0 && len(notes) == 0 {
+			if stopText(said) == "" {
 				a.hear(stop.happening)
 			}
-			stop.answer <- answered{Held: held, Notes: notes}
+			stop.answer <- said
 		case <-beat.C:
 			beat.Reset(a.next())
 			if told, started := a.current(); started {

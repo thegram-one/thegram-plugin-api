@@ -88,6 +88,7 @@ func (a *activity) hand() []note {
 	for _, each := range notes {
 		a.handed = append(a.handed, each.ID)
 	}
+	a.lend(notes)
 	if len(notes) > 0 {
 		a.nudge()
 	}
@@ -101,6 +102,9 @@ func (a *activity) keep(notes []note) {
 		return slices.ContainsFunc(notes, func(each note) bool { return each.ID == id })
 	})
 	a.notes = append(notes, a.notes...)
+	a.owed = slices.DeleteFunc(a.owed, func(each *debt) bool {
+		return slices.ContainsFunc(notes, func(kept note) bool { return kept.ID == each.ID })
+	})
 }
 
 func (a *activity) unheard() []string {

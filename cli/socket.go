@@ -205,6 +205,7 @@ func (h home) watch(r *relay, agent string, process int) {
 	here, _ := os.Getwd()
 	l := &listening{activity: newActivity(r.report), agent: agent, place: realPath(here)}
 	l.hears = agent != "opencode"
+	l.reminds, r.did = true, l.didIn
 	if agent == "codex" {
 		l.settled = func(session string) {
 			for _, path := range h.socketsOf(process) {
@@ -358,7 +359,7 @@ const reminderText = `This session still holds work in Thegram:
 For each one: criterion met, close it now with vault_change (status completed, its steps set). Not going on with it, set it back to open with a one-line comment for the next reader. Waiting for the person's answer or still in the middle of it, leave it and finish.`
 
 func stopText(said answered) string {
-	parts := []string{talkText(said.Notes), reminder(said.Held)}
+	parts := []string{talkText(said.Notes), said.Owed, reminder(said.Held)}
 	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), "\n\n")
 }
 
