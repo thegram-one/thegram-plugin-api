@@ -175,6 +175,7 @@ type activity struct {
 	handed  []string
 	every   time.Duration
 	waiter  int
+	waits   int
 	owed    []*debt
 	worked  int64
 	changed chan struct{}
@@ -362,6 +363,7 @@ func (a *activity) run(ctx context.Context) {
 		case <-a.wake:
 			told, started := a.current()
 			if !started || settled(told) {
+				beat.Reset(max(0, time.Until(sentAt.Add(a.next()))))
 				continue
 			}
 			if wait := reportGap - time.Since(sentAt); told.State == last.State && wait > 0 {
