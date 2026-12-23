@@ -163,7 +163,7 @@ func TestAPersonsRequestIsHeardInPlaceOfTheCallsOfOneStep(t *testing.T) {
 			t.Errorf("an opinion held a call back: %+v", got)
 		}
 		r.write(request)
-		time.Sleep(beatEvery)
+		time.Sleep(beatEvery + reportGap)
 		if got := before(3, "h1"); got.Hold || len(got.Notes) != 0 {
 			t.Errorf("a helper was told: %+v", got)
 		}

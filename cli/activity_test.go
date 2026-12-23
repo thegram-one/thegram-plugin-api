@@ -190,8 +190,10 @@ func TestAnAgentWhoseHelpersAreAtWorkIsNotAskedToCloseItsTask(t *testing.T) {
 		request := said("c1")
 		request.Person, request.Request = true, true
 		r.write(request)
-		time.Sleep(beatEvery)
-		a.take(happening{At: 6, Event: "PostToolUse", Takes: true})
+		time.Sleep(beatEvery + reportGap)
+		if got := ids(a.take(happening{At: 6, Event: "PostToolUse", Takes: true}).Notes); len(got) != 1 {
+			t.Fatalf("handed %v", got)
+		}
 		a.did(deed{Answers: request.Thread}, true)
 		time.Sleep(time.Second)
 		a.did(deed{Writes: true}, true)
