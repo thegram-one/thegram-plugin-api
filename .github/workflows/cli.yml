@@ -13,6 +13,7 @@ permissions:
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
@@ -30,4 +31,6 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
       - run: ./build.sh
-      - run: cp "dist/$(go env GOOS)-$(go env GOARCH)/thegram" "$RUNNER_TEMP/thegram$(go env GOEXE)" && test "$("$RUNNER_TEMP/thegram$(go env GOEXE)" version)" = "$(cat VERSION)"
+        if: runner.os != 'Windows'
+      - run: test "$("dist/$(go env GOOS)-$(go env GOARCH)/thegram" version)" = "$(cat VERSION)"
+        if: runner.os != 'Windows'

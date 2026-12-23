@@ -9,13 +9,13 @@ Claude Code, Codex, OMP, OpenCode, Pi and Hermes connect one way: with the Thegr
 | Claude Code, Codex, OMP, OpenCode, Pi, Hermes, including the Code tab of the Claude app and Codex in the ChatGPT app | The command below, with one API key (recommended) | The same command |
 | Claude and ChatGPT chats on the web, mobile and in the app | Sign in: https://thegram.one/install/ | Nothing to do |
 | Gemini app | Custom app, sign in: https://github.com/thegram-one/thegram-plugin-gemini | Nothing to do |
-| Cursor, Grok, Muse, apps on Windows, backend services | The [address and an API key](#2-other-mcp-clients-and-backend-services), entered in the app | Nothing to do |
+| Cursor, Grok, Muse, backend services | The [address and an API key](#2-other-mcp-clients-and-backend-services), entered in the app | Nothing to do |
 
 Do not add a Thegram plugin beside the program. Two registrations of the `thegram` server give the agent two sets of the same tools; the program replaces an earlier one.
 
 ## Install and update
 
-Run one of these in the terminal on macOS or Linux. Homebrew comes first; without Homebrew use npx, without either use sh.
+Run one of these in the terminal. On macOS and Linux Homebrew comes first; without Homebrew use npx, without either use sh. On Windows use PowerShell, or npx.
 
 Homebrew:
 
@@ -35,6 +35,12 @@ sh:
 curl -fsSL https://ota.thegram.one/cli/install.sh | sh
 ```
 
+Windows (PowerShell):
+
+```powershell
+irm https://ota.thegram.one/cli/install.ps1 | iex
+```
+
 The first time, it asks for an API key, which you create at https://vault.thegram.one/settings/ai-connect. It finds the agents on the computer, lets you check which ones to connect, and asks whether to show them at work in Thegram and whether to update itself. Then start a new session of your agent; in Codex, approve the hooks once in `/hooks`. An agent you connected by sign-in is not marked in the list: mark it, and the program moves it to this way. The key is kept in one file that only you can read. [cli/README.md](cli/README.md) says what the program changes, what it sends and how to remove it.
 
 An agent that installs it for you follows [INSTALL.md](INSTALL.md).
@@ -47,7 +53,7 @@ The Thegram program connects every agent on a computer with one key. For an app 
 
 ## 2. Other MCP clients and backend services
 
-For Cursor, Grok, Muse, apps on Windows and your own services. Every host uses one endpoint and sends the key as `Authorization: Bearer <key>`.
+For Cursor, Grok, Muse and your own services. Every host uses one endpoint and sends the key as `Authorization: Bearer <key>`.
 
 | Setting | Value |
 | --- | --- |
