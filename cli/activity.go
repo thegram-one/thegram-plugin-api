@@ -174,6 +174,11 @@ type turn struct {
 
 func (t *turn) rank() int { return slices.Index([]string{idle, working, waiting}, t.state) }
 
+// after tells the order of two turns also where the clock of the computer is too coarse to.
+func (t *turn) after(other *turn) bool {
+	return t.heard.After(other.heard) || t.heard.Equal(other.heard) && t.at > other.at
+}
+
 type stopping struct {
 	happening happening
 	asked     context.Context
@@ -320,7 +325,7 @@ func (a *activity) current() (report, bool) {
 		if each.state == working && time.Since(each.heard) > limit {
 			each.state, each.what, a.helpers = idle, "", nil
 		}
-		if first == nil || each.rank() > first.rank() || each.rank() == first.rank() && each.heard.After(first.heard) {
+		if first == nil || each.rank() > first.rank() || each.rank() == first.rank() && each.after(first) {
 			first = each
 		}
 	}
