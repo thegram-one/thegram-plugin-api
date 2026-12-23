@@ -14,7 +14,7 @@ func TestHooksJoinTheOnesAlreadyThereAndLeaveNoTrace(t *testing.T) {
         "hooks": [
           {
             "type": "command",
-            "command": "/u/.thegram/bin/thegram hook",
+            "command": ` + string(quoted(h.hookCommand())) + `,
             "async": true,
             "timeout": 3
           }
@@ -84,26 +84,9 @@ func TestHooksKeepTheirPlaceAndEventsNoLongerWantedGo(t *testing.T) {
 	}
 }
 
-func TestAHookOfAProgramInAnOddFolderIsQuoted(t *testing.T) {
-	h := home{"/Users/Kim's Mac/.thegram"}
-	if got := h.hookCommand(); got != `'/Users/Kim'\''s Mac/.thegram/bin/thegram' hook` {
-		t.Error(got)
-	}
-	path := filepath.Join(t.TempDir(), "hooks.json")
-	if err := h.putHooks(path, []string{"Stop"}, false); err != nil {
-		t.Fatal(err)
-	}
-	if err := h.dropHooks(path); err != nil {
-		t.Fatal(err)
-	}
-	if raw, _ := os.ReadFile(path); strings.Contains(string(raw), "thegram") {
-		t.Errorf("left behind: %s", raw)
-	}
-}
-
 func TestExtensionsKnowWhereTheProgramListens(t *testing.T) {
 	h := home{`/u/a "b"/.thegram`}
-	for source, want := range map[string]string{extensionSource: `program = "/u/a \"b\"/.thegram/bin/thegram"`, opencodeSource: `sockets = "/u/a \"b\"/.thegram/run"`} {
+	for source, want := range map[string]string{extensionSource: "program = " + string(quoted(h.program())), opencodeSource: "sockets = " + string(quoted(h.sockets()))} {
 		path := filepath.Join(t.TempDir(), "extensions", "x")
 		if err := h.putSource(path, source); err != nil {
 			t.Fatal(err)

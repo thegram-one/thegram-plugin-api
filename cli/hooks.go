@@ -48,12 +48,7 @@ type hookGroup struct {
 	Hooks []hookHandler `json:"hooks"`
 }
 
-func (h home) hookCommand() string {
-	if plainPath.MatchString(h.program()) {
-		return h.program() + " hook"
-	}
-	return "'" + strings.ReplaceAll(h.program(), "'", `'\''`) + "' hook"
-}
+func (h home) hookCommand() string { return hookProgram(h.program()) + " hook" }
 
 func (h home) wakeCommand() string { return h.hookCommand() + " wait" }
 

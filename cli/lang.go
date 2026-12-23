@@ -2,8 +2,6 @@ package main
 
 import (
 	"os"
-	"os/exec"
-	"runtime"
 	"strings"
 	"sync"
 )
@@ -14,11 +12,7 @@ var korean = sync.OnceValue(func() bool {
 			return strings.HasPrefix(value, "ko")
 		}
 	}
-	if runtime.GOOS != "darwin" {
-		return false
-	}
-	said, err := exec.Command("defaults", "read", "-g", "AppleLocale").Output()
-	return err == nil && strings.HasPrefix(string(said), "ko")
+	return systemKorean()
 })
 
 func say(ko, en string) string {

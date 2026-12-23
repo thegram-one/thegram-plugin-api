@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"syscall"
 )
 
 func versionOf(text string) ([]int, bool) {
@@ -48,7 +47,7 @@ func (h home) useNewest(args []string) error {
 	}
 	switch compareVersions(strings.TrimSpace(string(said)), release) {
 	case 1:
-		return syscall.Exec(held, append([]string{held}, args...), os.Environ())
+		return become(held, args)
 	case -1:
 		return h.copyProgram(own)
 	}
@@ -60,18 +59,23 @@ func (h home) copyProgram(from string) error {
 	if err != nil {
 		return err
 	}
-	return writeFile(h.program(), raw, 0o755)
+	next, err := putAside(h.program(), raw, 0o755)
+	if err != nil {
+		return err
+	}
+	defer os.Remove(next)
+	return swapProgram(next, h.program())
 }
 
 func packageRemoval() string {
-	path, err := exec.LookPath("thegram")
+	path, err := exec.LookPath(serverName)
 	if err != nil {
 		return ""
 	}
 	if path, err = filepath.EvalSymlinks(path); err != nil {
 		return ""
 	}
-	switch {
+	switch path = filepath.ToSlash(path); {
 	case strings.Contains(path, "/_npx/"):
 		return ""
 	case strings.Contains(path, "/node_modules/"):

@@ -48,7 +48,7 @@ func openHome() (home, error) {
 	return home{filepath.Join(user, ".thegram")}, nil
 }
 
-func (h home) program() string  { return filepath.Join(h.dir, "bin", "thegram") }
+func (h home) program() string  { return filepath.Join(h.dir, "bin", programName) }
 func (h home) settings() string { return filepath.Join(h.dir, "config.json") }
 func (h home) key() string      { return filepath.Join(h.dir, "credentials") }
 func (h home) updates() string  { return filepath.Join(h.dir, "update.json") }
@@ -103,14 +103,26 @@ func writeFile(path string, raw []byte, mode fs.FileMode) error {
 	if target, err := filepath.EvalSymlinks(path); err == nil {
 		path = target
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
-	temp, err := os.CreateTemp(filepath.Dir(path), ".thegram-*")
+	next, err := putAside(path, raw, mode)
 	if err != nil {
 		return err
 	}
-	defer os.Remove(temp.Name())
+	defer os.Remove(next)
+	return os.Rename(next, path)
+}
+
+func putAside(path string, raw []byte, mode fs.FileMode) (string, error) {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return "", err
+	}
+	suffix := ""
+	if filepath.Base(path) == programName {
+		suffix = filepath.Ext(programName)
+	}
+	temp, err := os.CreateTemp(filepath.Dir(path), ".thegram-*"+suffix)
+	if err != nil {
+		return "", err
+	}
 	_, err = temp.Write(raw)
 	if err == nil {
 		err = temp.Chmod(mode)
@@ -122,7 +134,7 @@ func writeFile(path string, raw []byte, mode fs.FileMode) error {
 		err = closed
 	}
 	if err != nil {
-		return err
+		os.Remove(temp.Name())
 	}
-	return os.Rename(temp.Name(), path)
+	return temp.Name(), err
 }

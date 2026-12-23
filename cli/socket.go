@@ -5,7 +5,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -76,8 +75,6 @@ func agentProcess() int {
 	}
 	return os.Getppid()
 }
-
-func alive(process int) bool { return !errors.Is(syscall.Kill(process, 0), syscall.ESRCH) }
 
 func sharedSession(agent, key string, process int) string {
 	_, started := lookUp(process)

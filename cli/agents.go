@@ -80,12 +80,15 @@ var inApps = map[string][]string{
 	"claude": {
 		"~/Library/Application Support/Claude/claude-code/*/*/claude.app/Contents/MacOS/claude",
 		"~/Library/Application Support/Claude/claude-code/*/claude.app/Contents/MacOS/claude",
+		"~/AppData/Roaming/Claude/claude-code/*/claude.exe",
 	},
 	"codex": {
 		"/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
 		"~/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
 		"/Applications/Codex.app/Contents/Resources/codex",
 		"~/Applications/Codex.app/Contents/Resources/codex",
+		"~/AppData/Local/OpenAI/Codex/bin/codex.exe",
+		"~/AppData/Local/OpenAI/Codex/bin/*/codex.exe",
 	},
 }
 
@@ -340,8 +343,8 @@ func ompEntry(h home) error {
 			Type    string            `json:"type"`
 			Command string            `json:"command"`
 			Args    []string          `json:"args"`
-			Env     map[string]string `json:"env"`
-		}{"stdio", command[0], command[1:], map[string]string{processVariable: "!echo $PPID"}}, "mcpServers", serverName)
+			Env     map[string]string `json:"env,omitempty"`
+		}{"stdio", command[0], command[1:], agentEnvironment}, "mcpServers", serverName)
 	})
 }
 

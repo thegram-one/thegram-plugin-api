@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -11,12 +12,18 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	if text, code, is := scripted(); is {
+		fmt.Println(strings.ReplaceAll(text, "$*", strings.Join(os.Args[1:], " ")))
+		os.Exit(code)
+	}
 	if os.Getenv("THEGRAM_TEST_PROGRAM") != "" {
 		main()
 		return
 	}
 	os.Exit(m.Run())
 }
+
+func livingIn(dir string) []string { return []string{"HOME=" + dir, "USERPROFILE=" + dir} }
 
 func installHere(t *testing.T, server string) home {
 	t.Helper()
@@ -45,7 +52,8 @@ func TestAnAgentStoppedInTheMiddleOfACallStillEndsItsSession(t *testing.T) {
 	f := newFakeThegram(t)
 	h := installHere(t, f.URL)
 	command := exec.Command(h.program(), "mcp", "claude")
-	command.Env = append(slices.DeleteFunc(os.Environ(), func(each string) bool { return strings.HasPrefix(each, "THEGRAM_") }), "THEGRAM_TEST_PROGRAM=1", "HOME="+t.TempDir())
+	command.Env = append(slices.DeleteFunc(os.Environ(), func(each string) bool { return strings.HasPrefix(each, "THEGRAM_") }), "THEGRAM_TEST_PROGRAM=1")
+	command.Env = append(command.Env, livingIn(t.TempDir())...)
 	in, err := command.StdinPipe()
 	if err != nil {
 		t.Fatal(err)

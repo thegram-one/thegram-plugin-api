@@ -15,8 +15,10 @@ trap 'rm -rf "$released"' EXIT
 
 ./build.sh
 gh release download "cli-v$version" -R "$repo" -D "$released" -p '*.tar.gz'
-for target in darwin-arm64 darwin-amd64 linux-arm64 linux-amd64; do
-	tar -xzOf "$released/thegram-$target.tar.gz" thegram | cmp - "dist/$target/thegram"
+for target in darwin-arm64 darwin-amd64 linux-arm64 linux-amd64 windows-arm64 windows-amd64; do
+	name=thegram
+	case $target in windows-*) name=thegram.exe ;; esac
+	tar -xzOf "$released/thegram-$target.tar.gz" "$name" | cmp - "dist/$target/thegram"
 done
 thegram-ota publish-cli -token-file "$keys/admin-token" -key "$keys/cli-signing.ed25519" \
 	-dir dist -version "$version" -git-sha "$(git rev-parse HEAD)" "$@"
