@@ -2,6 +2,10 @@
 
 ## Thegram CLI, next
 
+- New: Claude Code hears a person's request before its next action, not one or two actions later: the action it was about to take waits until it has read the words.
+- New: a Claude Code session in the Claude desktop app is woken at rest, as in the terminal.
+- New: an agent that is told to do something else is asked to end the old way first: stop its subagents, rewrite the steps of its task, and take away the files it had made for it.
+- Changed: an agent whose subagents are at work is not asked to close its task.
 - New: a person who writes to an agent gets an answer. An agent that read a request and has not answered it is reminded in its next step and when it stops, and one that only said it was on it is asked at the end to say what changed.
 - Fixed: `thegram version`, `thegram status` or any other command of a newer program replaced the installed one, which every running agent uses. Only `thegram setup` and `thegram update` do that now.
 
