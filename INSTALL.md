@@ -37,7 +37,7 @@ The person has only sent you this link, so they have no key for you yet: ask for
 Ask them to open https://vault.thegram.one/, sign in, go to **Settings → Connect AI** and create an API key for you:
 
 - Way 1: name it for the computer (for example `My laptop`). Way 2: name it for you (for example `OpenCode on my laptop`), one key per agent or service.
-- Give it only the vaults you need and the least permission. Read access unless you must write.
+- Leave its access as it is. The key follows the person's shared permissions, which allow every vault until they narrow them, so you can save where they ask you to. To give this key less, they turn on **Set this key separately** while making it, or change it in **Connect AI** later.
 - The secret is shown once, so they copy it then.
 
 A key never exceeds the person's vault membership or their organization's policy, and it expires on the date shown when it is made.
