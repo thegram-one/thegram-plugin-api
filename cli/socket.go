@@ -141,6 +141,9 @@ type listening struct {
 }
 
 func (l *listening) mine(heard happening) bool {
+	if dialects[l.agent] != nil {
+		return heard.By == l.agent
+	}
 	here := realPath(heard.Place) == l.place
 	switch l.agent {
 	case "opencode":
@@ -354,8 +357,9 @@ func tell(path string, heard happening) (said answered) {
 const guidance = `Thegram is connected as the MCP server "thegram": this person's memory and the task list their agents share. They connected it so that you work from it without being told to.
 When a message asks you to get something done, start with Thegram:
 1. Read vault_skill {"path":"skills/thegram-cloud/WORK.md"} once in this conversation and do as it says.
-2. Look up how this kind of work is done here and what was decided about it: vault_query, shape find. A hit under skills/ is read and followed.
-3. Before you begin the work, hold one task for it, so that others see who is at it: the open one that covers it, or a new one in the project's document (status active, their words in asked). Close it yourself (status completed) as soon as its criterion is met.
+2. See how this kind of work is done here: vault_skill with no arguments lists every skill with its title and when it is used. Choose by meaning, whatever language it is written in; read the one that fits and do every step.
+3. Look up what was decided about it: vault_query, shape find.
+4. Before you begin the work, hold one task for it, so that others see who is at it: the open one that covers it, or a new one in the project's document (status active, their words in asked). A new project has no document yet: make one in the vault nearest to it. Close it yourself (status completed) as soon as its criterion is met.
 Plans, specs, decisions and results are written in the project's Thegram document, not in a file on this computer, unless the person asks for a file.
 A message that only needs an answer needs no task: look up what Thegram knows about it and answer.`
 
@@ -379,30 +383,23 @@ func reminder(held []heldTask) string {
 	return strings.Replace(reminderText, "{tasks}", strings.Join(lines, "\n"), 1)
 }
 
-func (h home) hook(in io.Reader, out io.Writer) {
-	heard := happening{At: time.Now().UnixMicro()}
-	if json.NewDecoder(in).Decode(&heard) != nil || ownChore(heard.Place) {
+func (h home) hook(by string, in io.Reader, out io.Writer) {
+	heard, err := readHook(by, in, time.Now().UnixMicro())
+	if err != nil || ownChore(heard.Place) {
 		return
 	}
-	heard.Takes = true
 	said := h.pass(heard)
 	text := stopText(said)
-	if heard.Event == "SessionStart" {
+	if heard.Event == "SessionStart" && heard.Takes {
 		text = strings.TrimSuffix(guidance+"\n\n"+text, "\n\n")
 	}
-	var answer any
-	switch {
-	case text == "":
+	if text == "" {
 		return
-	case heard.asks():
-		answer = map[string]string{"decision": "block", "reason": text}
-	default:
-		answer = map[string]any{"hookSpecificOutput": map[string]string{"hookEventName": heard.Event, "additionalContext": text}}
 	}
 	var line bytes.Buffer
 	encoder := json.NewEncoder(&line)
 	encoder.SetEscapeHTML(false)
-	if encoder.Encode(answer) == nil {
+	if encoder.Encode(hookAnswer(by, heard, text)) == nil {
 		_, _ = out.Write(line.Bytes())
 	}
 }

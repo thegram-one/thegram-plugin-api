@@ -72,12 +72,22 @@ func (h home) hookFor(event string, wakes bool) hookGroup {
 func (h home) ownsHook(element *hujson.Value) bool {
 	plain := element.Clone()
 	plain.Standardize()
-	var held hookGroup
-	return json.Unmarshal(plain.Pack(), &held) == nil && len(held.Hooks) > 0 &&
-		!slices.ContainsFunc(held.Hooks, func(each hookHandler) bool { return each.Command != h.hookCommand() && each.Command != h.wakeCommand() })
+	var held struct {
+		hookGroup
+		Command string `json:"command"`
+	}
+	ours := func(command string) bool {
+		return command == h.hookCommand() || strings.HasPrefix(command, h.hookCommand()+" ")
+	}
+	return json.Unmarshal(plain.Pack(), &held) == nil && (ours(held.Command) || len(held.Hooks) > 0) &&
+		!slices.ContainsFunc(held.Hooks, func(each hookHandler) bool { return !ours(each.Command) })
 }
 
 func (h home) putHooks(path string, events []string, wakes bool) error {
+	return h.putEach(path, events, func(event string) any { return h.hookFor(event, wakes) })
+}
+
+func (h home) putEach(path string, events []string, hookFor func(event string) any) error {
 	if strings.ContainsAny(hookProgram(h.program()), unsafeInHooks) {
 		return fmt.Errorf("hooks cannot run a program in %s: its name has one of %s", h.dir, unsafeInHooks)
 	}
@@ -86,7 +96,7 @@ func (h home) putHooks(path string, events []string, wakes bool) error {
 		for _, event := range events {
 			held := document.Find(pointer([]string{"hooks", event}))
 			if held == nil {
-				if err := putMember(document, indent, 1, []hookGroup{h.hookFor(event, wakes)}, "hooks", event); err != nil {
+				if err := putMember(document, indent, 1, []any{hookFor(event)}, "hooks", event); err != nil {
 					return err
 				}
 				continue
@@ -95,7 +105,7 @@ func (h home) putHooks(path string, events []string, wakes bool) error {
 			if !ok {
 				return fmt.Errorf("hooks.%s is not a list", event)
 			}
-			raw, err := json.MarshalIndent(h.hookFor(event, wakes), strings.Repeat(indent, 3), indent)
+			raw, err := json.MarshalIndent(hookFor(event), strings.Repeat(indent, 3), indent)
 			if err != nil {
 				return err
 			}

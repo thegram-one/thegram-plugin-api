@@ -31,6 +31,7 @@ const (
 const (
 	serverName   = "thegram"
 	commandLimit = 90 * time.Second
+	remoteLimit  = 5 * time.Second
 	keyPlugin    = "thegram-api@thegram-api"
 	oauthPlugin  = "thegram-cloud@"
 )
@@ -54,10 +55,13 @@ var agents = []agent{
 	{"opencode", "OpenCode", "other", "opencode", opencodeState, opencodeConnect, opencodeDisconnect, opencodeHook, opencodeUnhook},
 	{"pi", "Pi", "other", "pi", piState, piConnect, piDisconnect, piHook, piUnhook},
 	{"hermes", "Hermes", "other", "hermes", hermesState, hermesConnect, hermesDisconnect, hermesHook, hermesUnhook},
+	{"grok", "Grok Build", "other", "grok", grokState, grokConnect, grokDisconnect, grokHook, grokUnhook},
+	{"cursor", "Cursor", "other", "cursor-agent", cursorState, cursorConnect, cursorDisconnect, cursorHook, cursorUnhook},
+	{"muse", "Muse Code", "other", "muse", museState, museConnect, museDisconnect, museHook, museUnhook},
 }
 
 func hooked(id string) bool {
-	return id == "claude" || id == "codex" || id == "opencode"
+	return id == "claude" || id == "codex" || id == "opencode" || dialects[id] != nil
 }
 
 func watchesItself(agent string) bool { return agent == "omp" || agent == "pi" }
@@ -93,6 +97,11 @@ var inApps = map[string][]string{
 		"~/Applications/Codex.app/Contents/Resources/codex",
 		"~/AppData/Local/OpenAI/Codex/bin/codex.exe",
 		"~/AppData/Local/OpenAI/Codex/bin/*/codex.exe",
+	},
+	"cursor-agent": {
+		"/Applications/Cursor.app/Contents/Resources/app/bin/cursor",
+		"~/Applications/Cursor.app/Contents/Resources/app/bin/cursor",
+		"~/AppData/Local/Programs/cursor/resources/app/bin/cursor.cmd",
 	},
 }
 
@@ -158,7 +167,11 @@ func keysOf(values map[string]string) []string {
 }
 
 func run(input, name string, args ...string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), commandLimit)
+	return runWithin(commandLimit, input, name, args...)
+}
+
+func runWithin(limit time.Duration, input, name string, args ...string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	command := exec.CommandContext(ctx, name, args...)
 	command.Stdin = strings.NewReader(input)
@@ -258,7 +271,10 @@ func claudeDisconnect(h home) error {
 }
 
 func codexPlugins() ([]plugin, error) {
-	said, err := run("", "codex", "plugin", "list", "--json")
+	said, err := runWithin(remoteLimit, "", "codex", "plugin", "list", "--json")
+	if err != nil {
+		said, err = run("", "codex", "plugin", "list", "--json", "-c", "features.remote_plugin=false")
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -451,7 +467,7 @@ func hermesDisconnect(h home) error {
 
 func entryAt(path string, keys ...string) (*entry, error) {
 	raw, err := os.ReadFile(path)
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) || err == nil && len(bytes.TrimSpace(raw)) == 0 {
 		return nil, nil
 	}
 	if err != nil {
@@ -489,12 +505,15 @@ func editJSON(path string, edit func(document *hujson.Value, indent string) erro
 	mode := fs.FileMode(0o600)
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		raw, err = []byte("{}\n"), nil
+		err = nil
 	} else if held, statErr := os.Stat(path); statErr == nil {
 		mode = held.Mode().Perm()
 	}
 	if err != nil {
 		return err
+	}
+	if len(bytes.TrimSpace(raw)) == 0 {
+		raw = []byte("{}\n")
 	}
 	document, err := hujson.Parse(raw)
 	if err != nil {

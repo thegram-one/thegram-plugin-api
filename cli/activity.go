@@ -41,6 +41,7 @@ type happening struct {
 	Kind    string `json:"agent_type,omitempty"`
 	Round   int    `json:"round,omitempty"`
 	Takes   bool   `json:"takes,omitempty"`
+	By      string `json:"by,omitempty"`
 }
 
 func (e happening) asks() bool { return e.Event == "Stop" && e.Helper == "" }
@@ -72,15 +73,15 @@ func toolWord(tool string) (state, what string) {
 		return waiting, "approval"
 	case strings.HasPrefix(name, ownTool):
 		return working, "thegram"
-	case slices.Contains([]string{"bash", "powershell", "shell", "exec_command", "monitor", "eval"}, name):
+	case slices.Contains([]string{"bash", "powershell", "shell", "exec_command", "run_terminal_command", "monitor", "eval"}, name):
 		return working, "command"
-	case slices.Contains([]string{"edit", "write", "multiedit", "notebookedit", "apply_patch", "ast_edit"}, name):
+	case slices.Contains([]string{"edit", "write", "multiedit", "notebookedit", "apply_patch", "ast_edit", "search_replace", "strreplace", "edit_file", "write_file"}, name):
 		return working, "edit"
-	case slices.Contains([]string{"read", "grep", "glob", "find", "ls", "lsp"}, name):
+	case slices.Contains([]string{"read", "grep", "glob", "find", "ls", "lsp", "read_file", "list_dir"}, name):
 		return working, "read"
 	case strings.HasPrefix(name, "web"):
 		return working, "web"
-	case slices.Contains([]string{"task", "agent", "spawn_agent"}, name):
+	case slices.Contains([]string{"task", "agent", "spawn_agent", "spawn_subagent"}, name):
 		return working, "helper"
 	}
 	return working, "tool"

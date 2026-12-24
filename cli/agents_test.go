@@ -172,3 +172,18 @@ func TestAnAgentIsFoundInsideItsDesktopApp(t *testing.T) {
 		t.Fatalf("the installed command does not come first: %q (%v)", said, err)
 	}
 }
+
+func TestCodexIsConnectedWhenItsRemotePluginsDoNotAnswer(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the stand-in for Codex is a shell script")
+	}
+	bin := t.TempDir()
+	script := "#!/bin/sh\ncase \"$*\" in *features.remote_plugin=false*) echo '{\"installed\":[{\"pluginId\":\"thegram-cloud@x\",\"enabled\":true}]}';; *) echo 'no answer' >&2; exit 1;; esac\n"
+	if err := os.WriteFile(filepath.Join(bin, "codex"), []byte(script), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	if state, err := codexState(home{t.TempDir()}); err != nil || state != linkedByOAuth {
+		t.Errorf("%v %v", state, err)
+	}
+}

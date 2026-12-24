@@ -2,8 +2,10 @@
 
 ## Thegram CLI 0.4.2 — 2026-12-24
 
+- New: `thegram setup` connects Grok Build, Cursor and Muse Code too (`--add grok`, `cursor`, `muse`), with hooks.
 - Fixed: OMP, OpenCode, Pi and Hermes were connected but never told how work is done with Thegram, so a plain request was worked on without looking there, without a task and with its plan in a local file. They are now told at the start of every conversation, as Claude Code and Codex are. Nothing needs to be set up again: the first session after the update renews the hooks.
-- The lines every agent gets at the start now say what to do first, in order, and that a message that only needs an answer needs no task.
+- The lines every agent gets at the start now say what to do first, in order. A skill is chosen from the list of all skills by what it is for, so it is found whatever words or language the request is in; before, it was looked for by the words of the request. A new project's document is made in the vault nearest to it. A message that only needs an answer needs no task.
+- Fixed: `thegram setup` failed after 90 seconds where Codex is signed in with ChatGPT and its remote plugins do not answer. It now waits five seconds and goes on without them.
 
 ## Thegram CLI 0.4.1 — 2026-12-23
 

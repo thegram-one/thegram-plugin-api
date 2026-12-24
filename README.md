@@ -10,11 +10,11 @@ Read https://thegram.one/install/agents.md and install thegram in yourself, the 
 
 It finds its own way in the guide and sets up the tools, the skill, the hooks and the updates. The rest of this page is for doing it by hand.
 
-Claude Code, Codex, OMP, OpenCode, Pi and Hermes connect one way: with the Thegram program in [cli](cli/README.md). One command installs it, and the same command updates it.
+Claude Code, Codex, OMP, OpenCode, Pi, Hermes, Grok Build, Cursor and Muse Code connect one way: with the Thegram program in [cli](cli/README.md). One command installs it, and the same command updates it.
 
 | AI | How it connects | To update |
 | --- | --- | --- |
-| Claude Code, Codex, OMP, OpenCode, Pi, Hermes, including the Code tab of the Claude app and Codex in the ChatGPT app | The command below, with one API key (recommended) | The same command |
+| Claude Code, Codex, OMP, OpenCode, Pi, Hermes, Grok Build, Cursor, Muse Code, including the Code tab of the Claude app and Codex in the ChatGPT app | The command below, with one API key (recommended) | The same command |
 | Claude and ChatGPT chats on the web, mobile and in the app | Sign in: https://thegram.one/install/ | Nothing to do |
 | Gemini app | Custom app, sign in: https://github.com/thegram-one/thegram-plugin-gemini | Nothing to do |
 | Grok Bot | The program as its own MCP server: the sentence above | By itself |

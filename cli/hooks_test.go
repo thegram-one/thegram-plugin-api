@@ -106,7 +106,7 @@ func TestTheMemoryWorkCodexDoesByItselfIsNotShown(t *testing.T) {
 		}
 	}
 	var out strings.Builder
-	home{t.TempDir()}.hook(strings.NewReader(`{"hook_event_name":"SessionStart","cwd":"/u/.codex/memories"}`), &out)
+	home{t.TempDir()}.hook("", strings.NewReader(`{"hook_event_name":"SessionStart","cwd":"/u/.codex/memories"}`), &out)
 	if out.Len() > 0 {
 		t.Error(out.String())
 	}

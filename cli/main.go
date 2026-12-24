@@ -40,7 +40,7 @@ func start(args []string) error {
 		if len(args) > 1 && args[1] == "wait" {
 			os.Exit(h.waitForTalk(os.Stdin, os.Stderr))
 		}
-		h.hook(os.Stdin, os.Stdout)
+		h.hook(strings.Join(args[1:], " "), os.Stdin, os.Stdout)
 		return nil
 	}
 	if err := h.useNewest(args); err != nil {
