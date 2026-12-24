@@ -240,7 +240,7 @@ func TestAWatchedAgentIsOneSessionFromItsStartToItsEnd(t *testing.T) {
 	}
 	_, _ = io.WriteString(in, `{"at":1,"hook_event_name":"UserPromptSubmit","cwd":"/work/shop"}`+"\n")
 	first := <-told
-	if first.method != "POST thegram/run" || !strings.HasPrefix(first.session, "omp.") || first.params != `{"state":"working","what":"thinking","place":"shop"}` {
+	if first.method != "POST thegram/run" || !strings.HasPrefix(first.session, "omp.") || first.params != `{"state":"working","what":"thinking","place":"shop","awake":false}` {
 		t.Fatalf("%+v", first)
 	}
 	tool := exec.Command(h.program(), "mcp", "omp")
@@ -351,7 +351,7 @@ func TestAHookReachesTheConnectionOfItsAgent(t *testing.T) {
 	if said := hook(secret); said != "" {
 		t.Errorf("a tool hook said %q", said)
 	}
-	if got := <-told; !strings.HasPrefix(got.session, "claude.") || got.params != `{"state":"working","what":"command","place":"shop","hears":true}` {
+	if got := <-told; !strings.HasPrefix(got.session, "claude.") || got.params != `{"state":"working","what":"command","place":"shop","hears":true,"awake":true}` {
 		t.Errorf("told %+v", got)
 	}
 	if said := hook(`{"hook_event_name":"Stop","stop_hook_active":false}`); !strings.Contains(said, `{"decision":"block","reason":"This session still holds work in Thegram:\n- Fix the <cart> (work/shop.gram#t-1)\n`) {

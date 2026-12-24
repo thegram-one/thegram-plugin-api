@@ -148,7 +148,7 @@ func TestOnlyEarlierThegramInstallsAreTidied(t *testing.T) {
 
 func TestTheReportCarriesNothingButWhatIsListed(t *testing.T) {
 	raw, err := json.Marshal(report{State: working, What: "edit", Place: "shop", Helpers: []helper{{"1", "explorer", working, "read"}}})
-	if want := `{"state":"working","what":"edit","place":"shop","helpers":[{"id":"1","name":"explorer","state":"working","what":"read"}]}`; err != nil || string(raw) != want {
+	if want := `{"state":"working","what":"edit","place":"shop","helpers":[{"id":"1","name":"explorer","state":"working","what":"read"}],"awake":false}`; err != nil || string(raw) != want {
 		t.Errorf("%s", raw)
 	}
 }

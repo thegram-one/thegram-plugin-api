@@ -208,6 +208,7 @@ func (h home) watch(r *relay, agent string, process int) {
 	here, _ := os.Getwd()
 	l := &listening{activity: newActivity(r.report), agent: agent, place: realPath(here)}
 	l.hears = agent != "opencode"
+	l.hooked = l.hears
 	if agent == "codex" {
 		l.settled = func(session string) {
 			for _, path := range h.socketsOf(process) {
@@ -290,6 +291,7 @@ func (h home) serveWatch(args []string, in io.Reader, out io.Writer) error {
 		return err
 	}
 	if seen.hears = talks; talks {
+		seen.hooked = true
 		seen.push = func(notes []note) {
 			if write(answered{Say: talkText(notes)}) != nil {
 				seen.keep(notes)
