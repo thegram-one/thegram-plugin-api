@@ -9,7 +9,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -31,10 +30,7 @@ var extensionSource string
 //go:embed opencode.js
 var opencodeSource string
 
-var (
-	sharedEvents = []string{"SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PermissionRequest", "SubagentStart", "SubagentStop", "Stop"}
-	plainPath    = regexp.MustCompile(`^[A-Za-z0-9_./-]+$`)
-)
+var sharedEvents = []string{"SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PermissionRequest", "SubagentStart", "SubagentStop", "Stop"}
 
 type hookHandler struct {
 	Type    string `json:"type"`
@@ -78,41 +74,45 @@ func (h home) putHooks(path string, events []string, wakes bool) error {
 		return fmt.Errorf("hooks cannot run a program in %s: its name has one of %s", h.dir, unsafeInHooks)
 	}
 	return editJSON(path, func(document *hujson.Value, indent string) error {
-		h.takeHooks(document, events)
-		for _, event := range events {
-			held := document.Find(pointer([]string{"hooks", event}))
-			if held == nil {
-				if err := putMember(document, indent, 1, []hookGroup{h.hookFor(event, wakes)}, "hooks", event); err != nil {
-					return err
-				}
-				continue
-			}
-			list, ok := held.Value.(*hujson.Array)
-			if !ok {
-				return fmt.Errorf("hooks.%s is not a list", event)
-			}
-			raw, err := json.MarshalIndent(h.hookFor(event, wakes), strings.Repeat(indent, 3), indent)
-			if err != nil {
-				return err
-			}
-			group, err := hujson.Parse(raw)
-			if err != nil {
-				return err
-			}
-			if at := slices.IndexFunc(list.Elements, func(each hujson.Value) bool { return h.ownsHook(&each) }); at >= 0 {
-				list.Elements[at].Value = group.Value
-				continue
-			}
-			group.BeforeExtra = hujson.Extra("\n" + strings.Repeat(indent, 3))
-			if last := len(list.Elements) - 1; last < 0 {
-				list.AfterExtra = hujson.Extra("\n" + strings.Repeat(indent, 2))
-			} else if list.Elements[last].AfterExtra != nil {
-				group.AfterExtra = hujson.Extra{}
-			}
-			list.Elements = append(list.Elements, group)
-		}
-		return nil
+		return h.putHooksIn(document, indent, events, wakes)
 	})
+}
+
+func (h home) putHooksIn(document *hujson.Value, indent string, events []string, wakes bool) error {
+	h.takeHooks(document, events)
+	for _, event := range events {
+		held := document.Find(pointer([]string{"hooks", event}))
+		if held == nil {
+			if err := putMember(document, indent, 1, []hookGroup{h.hookFor(event, wakes)}, "hooks", event); err != nil {
+				return err
+			}
+			continue
+		}
+		list, ok := held.Value.(*hujson.Array)
+		if !ok {
+			return fmt.Errorf("hooks.%s is not a list", event)
+		}
+		raw, err := json.MarshalIndent(h.hookFor(event, wakes), strings.Repeat(indent, 3), indent)
+		if err != nil {
+			return err
+		}
+		group, err := hujson.Parse(raw)
+		if err != nil {
+			return err
+		}
+		if at := slices.IndexFunc(list.Elements, func(each hujson.Value) bool { return h.ownsHook(&each) }); at >= 0 {
+			list.Elements[at].Value = group.Value
+			continue
+		}
+		group.BeforeExtra = hujson.Extra("\n" + strings.Repeat(indent, 3))
+		if last := len(list.Elements) - 1; last < 0 {
+			list.AfterExtra = endLine(list.AfterExtra, indent, 2)
+		} else if list.Elements[last].AfterExtra != nil {
+			group.AfterExtra = hujson.Extra{}
+		}
+		list.Elements = append(list.Elements, group)
+	}
+	return nil
 }
 
 func (h home) takeHooks(document *hujson.Value, kept []string) {
@@ -131,30 +131,23 @@ func (h home) takeHooks(document *hujson.Value, kept []string) {
 		if !named || !listed || slices.Contains(kept, name.String()) {
 			continue
 		}
-		before := len(list.Elements)
-		list.Elements = slices.DeleteFunc(list.Elements, func(each hujson.Value) bool { return h.ownsHook(&each) })
-		if len(list.Elements) == before {
+		if !dropElements(list, h.ownsHook) {
 			continue
 		}
 		taken = true
-		if len(list.Elements) == 0 {
+		if len(list.Elements) == 0 && bare(list.AfterExtra) {
 			dropAt(object, at)
 		}
 	}
-	if root := document.Value.(*hujson.Object); taken && len(object.Members) == 0 {
+	if root := document.Value.(*hujson.Object); taken && len(object.Members) == 0 && bare(object.AfterExtra) {
 		dropAt(root, memberAt(root, "hooks"))
 	}
 }
 
 func (h home) dropHooks(path string) error {
-	raw, err := os.ReadFile(path)
-	if errors.Is(err, fs.ErrNotExist) || err == nil && !bytes.Contains(raw, bytes.Trim(quoted(h.hookCommand()), `"`)) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	return editJSON(path, func(document *hujson.Value, _ string) error {
+	command := h.hookCommand()
+	last := []byte(command[max(0, strings.LastIndex(command, programName)):])
+	return editWhere(path, func(raw []byte) bool { return bytes.Contains(raw, last) }, func(document *hujson.Value, _ string) error {
 		h.takeHooks(document, nil)
 		return nil
 	})
@@ -224,28 +217,26 @@ func codexHook(h home) error {
 
 func codexUnhook(h home) error { return h.dropHooks(codexHooks()) }
 
-func ompExtension() string {
-	return filepath.Join(inHome("PI_CODING_AGENT_DIR", ".omp", "agent", "extensions"), extensionFileName)
+func extensionOf(agent string) string {
+	return filepath.Join(inHome("PI_CODING_AGENT_DIR", "."+agent, "agent", "extensions"), extensionFileName)
+}
+
+func (h home) extend(agent string) error {
+	return h.putSource(extensionOf(agent), strings.Replace(extensionSource, `"__THEGRAM_AGENT__"`, string(quoted(agent)), 1))
 }
 
 func ompHook(h home) error {
 	if err := ompEntry(h); err != nil {
 		return err
 	}
-	return h.putSource(ompExtension(), strings.Replace(extensionSource, `"__THEGRAM_AGENT__"`, `"omp"`, 1))
+	return h.extend("omp")
 }
 
-func ompUnhook(home) error { return dropFile(ompExtension()) }
+func ompUnhook(home) error { return dropFile(extensionOf("omp")) }
 
-func piExtension() string {
-	return filepath.Join(inHome("PI_CODING_AGENT_DIR", ".pi", "agent", "extensions"), extensionFileName)
-}
+func piHook(h home) error { return h.extend("pi") }
 
-func piHook(h home) error {
-	return h.putSource(piExtension(), strings.Replace(extensionSource, `"__THEGRAM_AGENT__"`, `"pi"`, 1))
-}
-
-func piUnhook(home) error { return dropFile(piExtension()) }
+func piUnhook(home) error { return dropFile(extensionOf("pi")) }
 
 func opencodePlugin() string {
 	return filepath.Join(filepath.Dir(opencodePath()), "plugins", pluginFileName)

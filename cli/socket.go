@@ -86,15 +86,7 @@ func sharedSession(agent, key string, process int) string {
 func (h home) sockets() string { return filepath.Join(h.dir, "run") }
 
 func (h home) socketsOf(process int) []string {
-	paths, _ := filepath.Glob(filepath.Join(h.sockets(), strconv.Itoa(process)+"-*.sock"))
-	made := make(map[string]time.Time, len(paths))
-	for _, path := range paths {
-		if held, err := os.Stat(path); err == nil {
-			made[path] = held.ModTime()
-		}
-	}
-	slices.SortFunc(paths, func(one, other string) int { return made[other].Compare(made[one]) })
-	return paths
+	return newestIn(h.sockets(), strconv.Itoa(process)+"-*.sock")
 }
 
 func (h home) listen(process int) (net.Listener, error) {
@@ -259,9 +251,8 @@ func (l *listening) answer(connection net.Conn) {
 		said.Mine = true
 	}
 	raw, _ := json.Marshal(said)
-	if _, err := connection.Write(append(raw, '\n')); err != nil && len(said.Notes) > 0 {
-		l.keep(said.Notes)
-	}
+	_, err := connection.Write(append(raw, '\n'))
+	l.passed(said.Notes, err == nil)
 }
 
 func (h home) serveWatch(args []string, in io.Reader, out io.Writer) error {
@@ -274,6 +265,7 @@ func (h home) serveWatch(args []string, in io.Reader, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	stayLight()
 	signal.Ignore(syscall.SIGPIPE, syscall.SIGINT, syscall.SIGHUP)
 	r := newRelay(chosen.Server, agent, h.readKey, io.Discard)
 	r.session = sharedSession(agent, key, os.Getppid())
@@ -287,11 +279,7 @@ func (h home) serveWatch(args []string, in io.Reader, out io.Writer) error {
 		return err
 	}
 	if seen.hears = talks; talks {
-		seen.push = func(notes []note) {
-			if write(answered{Say: talkText(notes)}) != nil {
-				seen.keep(notes)
-			}
-		}
+		seen.push = func(notes []note) { seen.passed(notes, write(answered{Say: talkText(notes)}) == nil) }
 	}
 	stop := seen.start()
 	defer r.end()
@@ -307,7 +295,8 @@ func (h home) serveWatch(args []string, in io.Reader, out io.Writer) error {
 		if !heard.asks() {
 			continue
 		}
-		if write(answered{Mine: true, Held: said.Held, Say: stopText(said)}) != nil {
+		err := write(answered{Mine: true, Held: said.Held, Say: stopText(said)})
+		if seen.passed(said.Notes, err == nil); err != nil {
 			return nil
 		}
 	}

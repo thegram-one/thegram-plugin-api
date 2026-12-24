@@ -7,7 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
+	"time"
 )
 
 const (
@@ -38,7 +40,6 @@ func openHome() (home, error) {
 	usual := home{filepath.Join(user, ".thegram")}
 	if own, err := os.Executable(); err == nil {
 		if own, err = filepath.EvalSymlinks(own); err == nil && filepath.Base(filepath.Dir(own)) == "bin" {
-			// The agents were given the usual path, which a home folder behind a link spells differently.
 			if beside := (home{filepath.Dir(filepath.Dir(own))}); beside.installed() && beside.dir != realPath(usual.dir) {
 				return beside, nil
 			}
@@ -62,6 +63,23 @@ func (h home) serverFor(agent string) []string { return []string{h.program(), "m
 func exists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
+}
+
+func newestIn(dir, pattern string) []string {
+	held, _ := fs.Glob(os.DirFS(dir), pattern)
+	for at, each := range held {
+		held[at] = filepath.Join(dir, filepath.FromSlash(each))
+	}
+	slices.SortFunc(held, func(one, other string) int { return changed(other).Compare(changed(one)) })
+	return held
+}
+
+func changed(path string) time.Time {
+	held, err := os.Stat(path)
+	if err != nil {
+		return time.Time{}
+	}
+	return held.ModTime()
 }
 
 func (h home) readSettings() (settings, error) {

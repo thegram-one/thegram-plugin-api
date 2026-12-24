@@ -11,23 +11,27 @@ const (
 	followRest = 2 * time.Minute
 )
 
-// follow stands in for the hooks of an agent that has none: its calls to Thegram show it at work, and their answers bring it the comments.
 func (r *relay) follow() {
 	r.followed = newActivity(r.report)
 	r.followed.hears, r.followed.rests = true, followRest
 	r.closing = r.followed.start()
 }
 
+func (a *activity) saw(event string) {
+	a.hear(happening{At: time.Now().UnixMicro(), Event: event, Tool: ownTool})
+}
+
 func (a *activity) tellIn(body []byte) []byte {
-	notes := a.take(happening{At: time.Now().UnixMicro(), Event: "PostToolUse", Takes: true}).Notes
+	notes := a.hand()
 	if len(notes) == 0 {
 		return body
 	}
-	if told, err := withText(body, talkText(notes)); err == nil {
-		return told
+	told, err := withText(body, talkText(notes))
+	a.passed(notes, err == nil)
+	if err != nil {
+		return body
 	}
-	a.keep(notes)
-	return body
+	return told
 }
 
 func withText(body []byte, text string) ([]byte, error) {

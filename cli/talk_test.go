@@ -29,6 +29,11 @@ func ids(notes []note) []string {
 	return named
 }
 
+func handed(a *activity, notes []note) []string {
+	a.passed(notes, true)
+	return ids(notes)
+}
+
 func (r *reports) write(notes ...note) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -45,7 +50,7 @@ func TestACommentIsHandedOverOnceAndThenAcknowledged(t *testing.T) {
 	r := &reports{}
 	watched(t, r, func(a *activity) {
 		tool := func(at int64, takes bool, helper string) []string {
-			return ids(a.take(happening{At: at, Event: "PostToolUse", Tool: "Read", Takes: takes, Helper: helper}).Notes)
+			return handed(a, a.take(happening{At: at, Event: "PostToolUse", Tool: "Read", Takes: takes, Helper: helper}).Notes)
 		}
 		a.hear(happening{At: 1, Event: "PreToolUse", Tool: "mcp__thegram__vault_change"})
 		time.Sleep(3 * time.Second)
@@ -79,7 +84,7 @@ func TestACommentWhoseReportWasLostIsAcknowledgedLaterAndNotRepeated(t *testing.
 		r.mu.Lock()
 		r.err = io.ErrUnexpectedEOF
 		r.mu.Unlock()
-		if got := ids(a.take(happening{At: 2, Event: "PostToolUse", Takes: true}).Notes); len(got) != 1 {
+		if got := handed(a, a.take(happening{At: 2, Event: "PostToolUse", Takes: true}).Notes); len(got) != 1 {
 			t.Errorf("handed %v", got)
 		}
 		time.Sleep(5 * time.Second)
@@ -99,7 +104,7 @@ func TestAStoppingAgentAnswersTheWordsThatCameWhileItWorked(t *testing.T) {
 		a.hear(happening{At: 1, Event: "UserPromptSubmit"})
 		time.Sleep(3 * time.Second)
 		r.write(said("c1"))
-		if got := ids(a.stop(context.Background(), happening{At: 2, Event: "Stop", Takes: true}).Notes); !slices.Equal(got, []string{"c1"}) {
+		if got := handed(a, a.stop(context.Background(), happening{At: 2, Event: "Stop", Takes: true}).Notes); !slices.Equal(got, []string{"c1"}) {
 			t.Errorf("handed %v", got)
 		}
 		time.Sleep(3 * time.Second)
@@ -118,7 +123,7 @@ func TestAnAgentAtRestIsWokenAndOneAtWorkIsNot(t *testing.T) {
 		woken := make(chan []string, 3)
 		wait := func(at int64) {
 			go func() {
-				woken <- ids(a.await(context.Background(), happening{At: at, Event: waitEvent}))
+				woken <- handed(a, a.await(context.Background(), happening{At: at, Event: waitEvent}))
 			}()
 		}
 		a.hear(happening{At: 1, Event: "PreToolUse", Tool: "mcp__thegram__vault_change"})
@@ -324,20 +329,20 @@ func TestTheHooksOfConnectedAgentsAreRenewedOnceAfterAnUpdate(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.renewHooks()
-	if exists(piExtension()) {
+	if exists(extensionOf("pi")) {
 		t.Error("an agent that is not connected got hooks")
 	}
-	if raw, _ := os.ReadFile(ompExtension()); !strings.Contains(string(raw), `"watch", agent, "talk"`) {
+	if raw, _ := os.ReadFile(extensionOf("omp")); !strings.Contains(string(raw), `"watch", agent, "talk"`) {
 		t.Errorf("the extension is %q", raw)
 	}
 	if held, _ := h.readSettings(); held.HookedBy != release {
 		t.Errorf("%+v", held)
 	}
-	if err := os.Remove(ompExtension()); err != nil {
+	if err := os.Remove(extensionOf("omp")); err != nil {
 		t.Fatal(err)
 	}
 	h.renewHooks()
-	if exists(ompExtension()) {
+	if exists(extensionOf("omp")) {
 		t.Error("the hooks of one version were put twice")
 	}
 }

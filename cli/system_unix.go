@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"regexp"
 	"runtime"
 	"strings"
 	"syscall"
@@ -16,7 +17,10 @@ const (
 	unsafeInHooks = "\x00"
 )
 
-var agentEnvironment = map[string]string{processVariable: "!echo $PPID"}
+var (
+	agentEnvironment = map[string]string{processVariable: "!echo $PPID"}
+	plainPath        = regexp.MustCompile(`^[A-Za-z0-9_./-]+$`)
+)
 
 func alive(process int) bool { return !errors.Is(syscall.Kill(process, 0), syscall.ESRCH) }
 

@@ -69,11 +69,13 @@ A person's request is work to do. Anything else is something to weigh, never an 
 func (a *activity) absorb(said answered, sent []string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.handed = slices.DeleteFunc(a.handed, func(id string) bool { return slices.Contains(sent, id) })
-	a.notes = slices.DeleteFunc(said.Notes, func(each note) bool { return slices.Contains(a.handed, each.ID) })
+	for _, id := range sent {
+		delete(a.given, id)
+	}
+	a.notes = slices.DeleteFunc(said.Notes, func(each note) bool { _, given := a.given[each.ID]; return given })
 	a.every = beatEvery
 	if said.Every > 0 {
-		a.every = min(max(time.Duration(said.Every)*time.Second, soonest), beatEvery)
+		a.every = max(time.Duration(min(said.Every, int(beatEvery/time.Second)))*time.Second, soonest)
 	}
 	if len(a.notes) > 0 {
 		a.stir()
@@ -83,30 +85,48 @@ func (a *activity) absorb(said answered, sent []string) {
 func (a *activity) hand() []note {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	return a.give()
+}
+
+func (a *activity) give() []note {
 	notes := a.notes
 	a.notes = nil
 	for _, each := range notes {
-		a.handed = append(a.handed, each.ID)
-	}
-	if len(notes) > 0 {
-		a.nudge()
+		a.given[each.ID] = false
 	}
 	return notes
 }
 
-func (a *activity) keep(notes []note) {
+func (a *activity) passed(notes []note, arrived bool) {
+	if len(notes) == 0 {
+		return
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.handed = slices.DeleteFunc(a.handed, func(id string) bool {
-		return slices.ContainsFunc(notes, func(each note) bool { return each.ID == id })
-	})
-	a.notes = append(notes, a.notes...)
+	var back []note
+	for _, each := range notes {
+		if _, given := a.given[each.ID]; !given {
+			continue
+		}
+		if a.given[each.ID] = arrived; !arrived {
+			delete(a.given, each.ID)
+			back = append(back, each)
+		}
+	}
+	a.notes = append(back, a.notes...)
+	a.stir()
+	a.nudge()
 }
 
-func (a *activity) unheard() []string {
+func (a *activity) unheard() (heard []string) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return slices.Clone(a.handed)
+	for id, arrived := range a.given {
+		if arrived {
+			heard = append(heard, id)
+		}
+	}
+	return heard
 }
 
 func (a *activity) next() time.Duration {
@@ -138,13 +158,13 @@ func (a *activity) await(ctx context.Context, heard happening) []note {
 		held, changed := a.turns[heard.Session], a.changed
 		rests := held == nil || held.state == idle
 		left := a.waiter != mine || !rests && held.at > heard.At
-		ready := rests && len(a.notes) > 0
+		var notes []note
+		if rests && !left {
+			notes = a.give()
+		}
 		a.mu.Unlock()
-		switch {
-		case left:
-			return nil
-		case ready:
-			return a.hand()
+		if left || len(notes) > 0 {
+			return notes
 		}
 		select {
 		case <-changed:

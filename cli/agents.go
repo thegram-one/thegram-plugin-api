@@ -7,10 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"iter"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -69,30 +69,51 @@ type found struct {
 }
 
 func findAgents(h home) (present []found, absent []agent) {
+	var here []agent
 	for _, each := range agents {
-		if !reach(each.command) {
+		if reach(each.command) {
+			here = append(here, each)
+		} else {
 			absent = append(absent, each)
-			continue
 		}
+	}
+	for each := range together(here, func(each agent) found {
 		state, err := each.state(h)
-		present = append(present, found{each, state, err})
+		return found{each, state, err}
+	}) {
+		present = append(present, each)
 	}
 	return present, absent
 }
 
+func together[From, To any](all []From, do func(From) To) iter.Seq[To] {
+	done := make([]chan To, len(all))
+	for at, each := range all {
+		done[at] = make(chan To, 1)
+		go func() { done[at] <- do(each) }()
+	}
+	return func(yield func(To) bool) {
+		for _, each := range done {
+			if !yield(<-each) {
+				return
+			}
+		}
+	}
+}
+
 var inApps = map[string][]string{
 	"claude": {
-		"~/Library/Application Support/Claude/claude-code/*/*/claude.app/Contents/MacOS/claude",
-		"~/Library/Application Support/Claude/claude-code/*/claude.app/Contents/MacOS/claude",
-		"~/AppData/Roaming/Claude/claude-code/*/claude.exe",
+		"Library/Application Support/Claude/claude-code/*/*/claude.app/Contents/MacOS/claude",
+		"Library/Application Support/Claude/claude-code/*/claude.app/Contents/MacOS/claude",
+		"AppData/Roaming/Claude/claude-code/*/claude.exe",
 	},
 	"codex": {
 		"/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
-		"~/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+		"Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
 		"/Applications/Codex.app/Contents/Resources/codex",
-		"~/Applications/Codex.app/Contents/Resources/codex",
-		"~/AppData/Local/OpenAI/Codex/bin/codex.exe",
-		"~/AppData/Local/OpenAI/Codex/bin/*/codex.exe",
+		"Applications/Codex.app/Contents/Resources/codex",
+		"AppData/Local/OpenAI/Codex/bin/codex.exe",
+		"AppData/Local/OpenAI/Codex/bin/*/codex.exe",
 	},
 }
 
@@ -102,26 +123,17 @@ func reach(command string) bool {
 	}
 	user, _ := os.UserHomeDir()
 	for _, pattern := range inApps[command] {
-		if rest, own := strings.CutPrefix(pattern, "~/"); own {
-			pattern = filepath.Join(user, rest)
+		root := user
+		if rest, all := strings.CutPrefix(pattern, "/"); all {
+			root, pattern = "/", rest
 		}
-		held, _ := filepath.Glob(pattern)
-		slices.SortFunc(held, func(one, other string) int { return changed(other).Compare(changed(one)) })
-		for _, program := range held {
+		for _, program := range newestIn(root, pattern) {
 			if _, err := exec.LookPath(program); err == nil {
 				return os.Setenv("PATH", os.Getenv("PATH")+string(os.PathListSeparator)+filepath.Dir(program)) == nil
 			}
 		}
 	}
 	return false
-}
-
-func changed(path string) time.Time {
-	held, err := os.Stat(path)
-	if err != nil {
-		return time.Time{}
-	}
-	return held.ModTime()
 }
 
 type entry struct {
@@ -134,7 +146,7 @@ func (e *entry) link(h home) link {
 	switch {
 	case e == nil:
 		return unlinked
-	case bytes.Contains(e.Command, quoted(h.program())):
+	case e.runs(h.program()):
 		return linked
 	case slices.ContainsFunc(keysOf(e.Headers), func(name string) bool { return strings.EqualFold(name, "authorization") }):
 		return linkedByKey
@@ -142,6 +154,13 @@ func (e *entry) link(h home) link {
 		return linkedByOAuth
 	}
 	return linkedByKey
+}
+
+func (e *entry) runs(program string) bool {
+	var word string
+	var words []string
+	_, _ = json.Unmarshal(e.Command, &word), json.Unmarshal(e.Command, &words)
+	return word == program || slices.Contains(words, program)
 }
 
 func quoted(text string) []byte {
@@ -177,6 +196,19 @@ func run(input, name string, args ...string) (string, error) {
 	return out.String(), nil
 }
 
+func order(name string, args ...string) error {
+	_, err := run("", name, args...)
+	return err
+}
+
+func read(into any, name string, args ...string) error {
+	said, err := run("", name, args...)
+	if err != nil {
+		return err
+	}
+	return json.Unmarshal([]byte(said), into)
+}
+
 func inHome(override string, parts ...string) string {
 	if dir := os.Getenv(override); override != "" && dir != "" {
 		return filepath.Join(dir, parts[len(parts)-1])
@@ -191,28 +223,25 @@ type plugin struct {
 	Enabled  bool   `json:"enabled"`
 }
 
+func (p plugin) name() string { return p.ID + p.PluginID }
+
 func pluginLink(plugins []plugin) link {
 	state := unlinked
 	for _, each := range plugins {
-		id := each.ID + each.PluginID
 		switch {
 		case !each.Enabled:
-		case strings.HasPrefix(id, oauthPlugin):
+		case strings.HasPrefix(each.name(), oauthPlugin):
 			return linkedByOAuth
-		case id == keyPlugin:
+		case each.name() == keyPlugin:
 			state = linkedByKey
 		}
 	}
 	return state
 }
 
-func claudePlugins() ([]plugin, error) {
-	said, err := run("", "claude", "plugin", "list", "--json")
-	if err != nil {
-		return nil, err
-	}
-	var plugins []plugin
-	return plugins, json.Unmarshal([]byte(said), &plugins)
+func claudePlugins() (plugins []plugin, err error) {
+	err = read(&plugins, "claude", "plugin", "list", "--json")
+	return plugins, err
 }
 
 func claudeEntry() (*entry, error) {
@@ -242,30 +271,26 @@ func claudeConnect(h home) error {
 		return err
 	}
 	if held != nil {
-		if _, err := run("", "claude", "mcp", "remove", "--scope", "user", serverName); err != nil {
+		if err := claudeDisconnect(h); err != nil {
 			return err
 		}
 	}
-	if _, err := run("", "claude", append([]string{"mcp", "add", "--scope", "user", serverName, "--"}, h.serverFor("claude")...)...); err != nil {
+	if err := order("claude", append([]string{"mcp", "add", "--scope", "user", serverName, "--"}, h.serverFor("claude")...)...); err != nil {
 		return err
 	}
 	return claudeTidy()
 }
 
-func claudeDisconnect(h home) error {
-	_, err := run("", "claude", "mcp", "remove", "--scope", "user", serverName)
-	return err
+func claudeDisconnect(home) error {
+	return order("claude", "mcp", "remove", "--scope", "user", serverName)
 }
 
 func codexPlugins() ([]plugin, error) {
-	said, err := run("", "codex", "plugin", "list", "--json")
-	if err != nil {
-		return nil, err
-	}
 	var held struct {
 		Installed []plugin `json:"installed"`
 	}
-	return held.Installed, json.Unmarshal([]byte(said), &held)
+	err := read(&held, "codex", "plugin", "list", "--json")
+	return held.Installed, err
 }
 
 func codexState(h home) (link, error) {
@@ -276,10 +301,6 @@ func codexState(h home) (link, error) {
 	if state := pluginLink(plugins); state != unlinked {
 		return state, nil
 	}
-	said, err := run("", "codex", "mcp", "list", "--json")
-	if err != nil {
-		return unlinked, err
-	}
 	var servers []struct {
 		Name      string `json:"name"`
 		Auth      string `json:"auth_status"`
@@ -288,7 +309,7 @@ func codexState(h home) (link, error) {
 			URL     string `json:"url"`
 		} `json:"transport"`
 	}
-	if err := json.Unmarshal([]byte(said), &servers); err != nil {
+	if err := read(&servers, "codex", "mcp", "list", "--json"); err != nil {
 		return unlinked, err
 	}
 	for _, each := range servers {
@@ -310,14 +331,10 @@ func codexConnect(h home) error {
 	if err := codexTidy(); err != nil {
 		return err
 	}
-	_, err := run("", "codex", append([]string{"mcp", "add", serverName, "--"}, h.serverFor("codex")...)...)
-	return err
+	return order("codex", append([]string{"mcp", "add", serverName, "--"}, h.serverFor("codex")...)...)
 }
 
-func codexDisconnect(h home) error {
-	_, err := run("", "codex", "mcp", "remove", serverName)
-	return err
-}
+func codexDisconnect(home) error { return order("codex", "mcp", "remove", serverName) }
 
 func ompPath() string { return inHome("PI_CODING_AGENT_DIR", ".omp", "agent", "mcp.json") }
 
@@ -352,7 +369,7 @@ func ompEntry(h home) error {
 	})
 }
 
-func ompDisconnect(h home) error { return dropMember(ompPath(), "mcpServers", serverName) }
+func ompDisconnect(home) error { return editJSON(ompPath(), takeMember("mcpServers", serverName)) }
 
 func opencodePath() string {
 	dir := inHome("XDG_CONFIG_HOME", ".config", "opencode")
@@ -379,13 +396,12 @@ func opencodeConnect(h home) error {
 	if err := opencodeTidy(); err != nil {
 		return err
 	}
-	_, err := run("", "opencode", append([]string{"mcp", "add", serverName, "--global", "--"}, h.serverFor("opencode")...)...)
-	return err
+	return order("opencode", append([]string{"mcp", "add", serverName, "--global", "--"}, h.serverFor("opencode")...)...)
 }
 
-func opencodeDisconnect(h home) error {
+func opencodeDisconnect(home) error {
 	for _, keys := range opencodeKeys {
-		if err := dropMember(opencodePath(), keys...); err != nil {
+		if err := editJSON(opencodePath(), takeMember(keys...)); err != nil {
 			return err
 		}
 	}
@@ -398,14 +414,10 @@ func piState(h home) (link, error) {
 }
 
 func piConnect(h home) error {
-	_, err := run("", "pi", append([]string{"mcp", "add", serverName, "--"}, h.serverFor("pi")...)...)
-	return err
+	return order("pi", append([]string{"mcp", "add", serverName, "--"}, h.serverFor("pi")...)...)
 }
 
-func piDisconnect(h home) error {
-	_, err := run("", "pi", "mcp", "remove", serverName)
-	return err
-}
+func piDisconnect(home) error { return order("pi", "mcp", "remove", serverName) }
 
 func hermesState(h home) (link, error) {
 	raw, err := os.ReadFile(inHome("HERMES_HOME", ".hermes", "config.yaml"))
@@ -444,7 +456,7 @@ func hermesConnect(h home) error {
 	return err
 }
 
-func hermesDisconnect(h home) error {
+func hermesDisconnect(home) error {
 	_, err := run("y\n", "hermes", "mcp", "remove", serverName)
 	return err
 }
@@ -483,31 +495,54 @@ func pointer(keys []string) string {
 	return out.String()
 }
 
-var indentShape = regexp.MustCompile(`\n([ \t]+)"`)
+func indentOf(document *hujson.Value) string {
+	if object, ok := document.Value.(*hujson.Object); ok && len(object.Members) > 0 {
+		before := string(object.Members[0].Name.BeforeExtra)
+		if indent := before[strings.LastIndexByte(before, '\n')+1:]; indent != before && indent != "" && strings.Trim(indent, " \t") == "" {
+			return indent
+		}
+	}
+	return "  "
+}
 
-func editJSON(path string, edit func(document *hujson.Value, indent string) error) error {
-	mode := fs.FileMode(0o600)
+type change func(document *hujson.Value, indent string) error
+
+func editWhere(path string, concerned func(raw []byte) bool, edit change) error {
+	if raw, err := os.ReadFile(path); err == nil && !concerned(raw) {
+		return nil
+	}
+	return editJSON(path, edit)
+}
+
+func editJSON(path string, edit change) error {
 	raw, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		raw, err = []byte("{}\n"), nil
-	} else if held, statErr := os.Stat(path); statErr == nil {
-		mode = held.Mode().Perm()
 	}
 	if err != nil {
 		return err
 	}
-	document, err := hujson.Parse(raw)
+	next, err := edited(raw, edit)
 	if err != nil {
 		return fmt.Errorf("%s: %w", path, err)
 	}
-	indent := "  "
-	if held := indentShape.FindSubmatch(raw); held != nil {
-		indent = string(held[1])
+	if bytes.Equal(next, raw) {
+		return nil
 	}
-	if err := edit(&document, indent); err != nil {
-		return fmt.Errorf("%s: %w", path, err)
+	mode := fs.FileMode(0o600)
+	if held, err := os.Stat(path); err == nil {
+		mode = held.Mode().Perm()
 	}
-	return writeFile(path, document.Pack(), mode)
+	return writeFile(path, next, mode)
+}
+
+func edited(raw []byte, edit change) ([]byte, error) {
+	document, err := hujson.Parse(bytes.Clone(raw))
+	if err != nil {
+		return nil, err
+	}
+	err = edit(&document, indentOf(&document))
+	return document.Pack(), err
 }
 
 func memberAt(object *hujson.Object, key string) int {
@@ -527,7 +562,7 @@ func putMember(into *hujson.Value, indent string, depth int, value any, keys ...
 	if at < 0 {
 		member := hujson.ObjectMember{Name: hujson.Value{BeforeExtra: line, Value: hujson.String(keys[0])}, Value: hujson.Value{BeforeExtra: hujson.Extra(" "), Value: &hujson.Object{}}}
 		if last := len(object.Members) - 1; last < 0 {
-			object.AfterExtra = append(bytes.TrimRight(object.AfterExtra, " \t\n"), "\n"+strings.Repeat(indent, depth-1)...)
+			object.AfterExtra = endLine(object.AfterExtra, indent, depth-1)
 		} else if object.Members[last].Value.AfterExtra != nil {
 			member.Value.AfterExtra = hujson.Extra{}
 		}
@@ -549,32 +584,72 @@ func putMember(into *hujson.Value, indent string, depth int, value any, keys ...
 	return nil
 }
 
-func dropMember(path string, keys ...string) error {
-	held, err := entryAt(path, keys...)
-	if err != nil || held == nil {
-		return err
-	}
-	return editJSON(path, func(document *hujson.Value, _ string) error {
+func takeMember(keys ...string) change {
+	return func(document *hujson.Value, _ string) error {
+		if document.Find(pointer(keys)) == nil {
+			return nil
+		}
 		object := document.Value.(*hujson.Object)
 		for _, key := range keys[:len(keys)-1] {
 			object = object.Members[memberAt(object, key)].Value.Value.(*hujson.Object)
 		}
 		dropAt(object, memberAt(object, keys[len(keys)-1]))
 		return nil
-	})
+	}
 }
 
 func dropAt(object *hujson.Object, at int) {
-	gone := object.Members[at]
+	gone, next := object.Members[at], &object.AfterExtra
+	var last *hujson.Value
+	if at+1 < len(object.Members) {
+		next = &object.Members[at+1].Name.BeforeExtra
+	} else if at > 0 {
+		last = &object.Members[at-1].Value
+	}
+	closeGap(gone.Name.BeforeExtra, gone.Value.AfterExtra, last, next)
 	object.Members = slices.Delete(object.Members, at, at+1)
-	if last := at - 1; at == len(object.Members) && at > 0 && gone.Value.AfterExtra != nil && object.Members[last].Value.AfterExtra == nil {
-		object.Members[last].Value.AfterExtra = hujson.Extra{}
-	}
-	if note := bytes.TrimRight(gone.Name.BeforeExtra, " \t\n"); len(note) > 0 {
-		after := &object.AfterExtra
-		if at < len(object.Members) {
-			after = &object.Members[at].Name.BeforeExtra
+}
+
+func dropElements(list *hujson.Array, unwanted func(*hujson.Value) bool) (dropped bool) {
+	for at := len(list.Elements) - 1; at >= 0; at-- {
+		gone, next := list.Elements[at], &list.AfterExtra
+		if !unwanted(&gone) {
+			continue
 		}
-		*after = append(slices.Clone(note), *after...)
+		var last *hujson.Value
+		if at+1 < len(list.Elements) {
+			next = &list.Elements[at+1].BeforeExtra
+		} else if at > 0 {
+			last = &list.Elements[at-1]
+		}
+		closeGap(gone.BeforeExtra, gone.AfterExtra, last, next)
+		list.Elements, dropped = slices.Delete(list.Elements, at, at+1), true
 	}
+	return dropped
+}
+
+const blank = " \t\r\n"
+
+func closeGap(note, comma hujson.Extra, last *hujson.Value, next *hujson.Extra) {
+	var left hujson.Extra
+	if last != nil && comma == nil {
+		left, last.AfterExtra = slices.Clone(last.AfterExtra), nil
+	} else if last != nil && last.AfterExtra == nil {
+		last.AfterExtra = hujson.Extra{}
+	}
+	for _, each := range []hujson.Extra{note, comma} {
+		if each = bytes.TrimRight(each, blank); len(each) > 0 {
+			left = append(append(left, each...), '\n')
+		}
+	}
+	if bytes.HasPrefix(bytes.TrimLeft(*next, " \t\r"), []byte("\n")) {
+		left = bytes.TrimSuffix(left, []byte("\n"))
+	}
+	*next = append(left, *next...)
+}
+
+func bare(extra hujson.Extra) bool { return len(bytes.Trim(extra, blank)) == 0 }
+
+func endLine(extra hujson.Extra, indent string, depth int) hujson.Extra {
+	return append(bytes.TrimRight(extra, blank), "\n"+strings.Repeat(indent, depth)...)
 }

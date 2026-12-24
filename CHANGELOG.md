@@ -1,5 +1,16 @@
 # Changelog
 
+## Thegram CLI, next release
+
+- `thegram setup`, `thegram status` and `thegram uninstall` ask and connect the agents at the same time instead of one after the other. An open session uses about 30% less memory once it has worked with Thegram.
+- Fixed: disconnecting could break an agent's settings file, when a comment stood above the Thegram entry and the next entry began on the same line, or when a space stood before the comma in front of it. Your comments beside our hooks now stay too.
+- Fixed: a comment could be marked as heard although it never reached the agent, and an agent whose stop Thegram answered too late was shown at work and lost its reminder.
+- Fixed: an agent without hooks was shown at work for up to two hours after a call that failed or was cancelled.
+- Fixed: OMP could stay open for six seconds after its work was done.
+- Fixed: with `&`, `<` or `>` in the folder's name, connections were not recognized and hooks stayed behind; with `[`, `*` or `?`, hooks did not reach their session.
+- Fixed: after the computer's clock had been wrong, updates could stop until that time came.
+- Fixed: a tool or resource whose name begins or ends with a space could not be called.
+
 ## Thegram CLI 0.4.1 — 2026-12-23
 
 - New: an agent can install it by itself. Without a terminal `thegram setup` no longer stops for `--agents` and `--auto-update`: the first time it connects the agents it finds, and later it keeps what was chosen.
