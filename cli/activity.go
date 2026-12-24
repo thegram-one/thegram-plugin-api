@@ -169,14 +169,14 @@ type activity struct {
 	turns   map[string]*turn
 	helpers []helper
 	notes   []note
-	handed  []string
+	given   map[string]bool
 	every   time.Duration
 	waiter  int
 	changed chan struct{}
 }
 
 func newActivity(send func(context.Context, report) (answered, error)) *activity {
-	return &activity{send: send, stops: make(chan stopping), wake: make(chan struct{}, 1), rests: thinkLimit, turns: map[string]*turn{}, every: beatEvery, changed: make(chan struct{})}
+	return &activity{send: send, stops: make(chan stopping), wake: make(chan struct{}, 1), rests: thinkLimit, turns: map[string]*turn{}, given: map[string]bool{}, every: beatEvery, changed: make(chan struct{})}
 }
 
 func (a *activity) start() (stop func()) {
@@ -206,7 +206,8 @@ func (a *activity) forget() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	clear(a.turns)
-	a.helpers, a.notes, a.handed = nil, nil, nil
+	clear(a.given)
+	a.helpers, a.notes = nil, nil
 }
 
 func (a *activity) hear(heard happening) {
@@ -261,9 +262,10 @@ func (a *activity) current() (report, bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	var first *turn
+	helped := len(a.helpers) > 0
 	for _, each := range a.turns {
 		limit := a.rests
-		if each.tool || len(a.helpers) > 0 {
+		if each.tool || helped {
 			limit = toolLimit
 		}
 		if each.state == working && time.Since(each.heard) > limit {
@@ -326,17 +328,23 @@ func (a *activity) run(ctx context.Context) {
 				told.State = working
 			}
 			held := slices.DeleteFunc(tell(told), func(each heldTask) bool { return time.Since(reminded[each.Ref]) < remindGap })
-			for _, each := range held {
-				reminded[each.Ref] = time.Now()
-			}
 			var notes []note
-			if stop.happening.Takes && stop.asked.Err() == nil {
+			if stop.happening.Takes {
 				notes = a.hand()
 			}
-			if len(held) == 0 && len(notes) == 0 {
+			rests := len(held) == 0 && len(notes) == 0
+			select {
+			case stop.answer <- answered{Held: held, Notes: notes}:
+				for _, each := range held {
+					reminded[each.Ref] = time.Now()
+				}
+			case <-stop.asked.Done():
+				a.passed(notes, false)
+				rests = true
+			}
+			if rests {
 				a.hear(stop.happening)
 			}
-			stop.answer <- answered{Held: held, Notes: notes}
 		case <-beat.C:
 			beat.Reset(a.next())
 			if told, started := a.current(); started {
@@ -364,7 +372,7 @@ func (a *activity) run(ctx context.Context) {
 }
 
 func (a *activity) stop(ctx context.Context, heard happening) answered {
-	asked := stopping{heard, ctx, make(chan answered, 1)}
+	asked := stopping{heard, ctx, make(chan answered)}
 	select {
 	case a.stops <- asked:
 	case <-ctx.Done():

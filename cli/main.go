@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"syscall"
 
@@ -108,7 +110,13 @@ An agent that is not listed: register "thegram mcp <agent name>" as its MCP serv
 `)
 }
 
+func stayLight() {
+	runtime.GOMAXPROCS(min(2, runtime.GOMAXPROCS(0)))
+	debug.SetGCPercent(25)
+}
+
 func (h home) serveMCP(agent string) error {
+	stayLight()
 	chosen, err := h.readSettings()
 	if err != nil {
 		return err

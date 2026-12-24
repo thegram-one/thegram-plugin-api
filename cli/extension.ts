@@ -57,8 +57,11 @@ function tell(happening: Happening): void {
 function ask(happening: Happening): Promise<string> {
   const { promise, resolve } = Promise.withResolvers<string>()
   if (!running()) return Promise.resolve("")
-  watch.asked.push(resolve)
-  setTimeout(() => resolve(""), answerLimit)
+  const limit = setTimeout(resolve, answerLimit, "")
+  watch.asked.push((say) => {
+    clearTimeout(limit)
+    resolve(say)
+  })
   tell(happening)
   return promise
 }

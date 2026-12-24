@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -22,7 +23,7 @@ type fakeOTA struct {
 	signer   ed25519.PrivateKey
 	manifest []byte
 	files    map[string]string
-	fetched  int
+	fetched  atomic.Int32
 }
 
 func program(version string) string { return saying(version, 0) }
@@ -42,7 +43,7 @@ func newFakeOTA(t *testing.T) (*fakeOTA, home) {
 	f := &fakeOTA{t: t, signer: private, files: map[string]string{}}
 	f.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if name, ok := strings.CutPrefix(r.URL.Path, "/v1/ota/files/"); ok {
-			f.fetched++
+			f.fetched.Add(1)
 			fmt.Fprint(w, f.files[name])
 			return
 		}
@@ -94,8 +95,8 @@ func TestASignedReleaseReplacesTheProgramOnce(t *testing.T) {
 	if got, err := h.update(t.Context()); err != nil || got != "2" || h.installedProgram(t) != program("2") {
 		t.Fatalf("%q %v", got, err)
 	}
-	if got, err := h.update(t.Context()); err != nil || got != "" || f.fetched != 1 {
-		t.Fatalf("again: %q %v, %d downloads", got, err, f.fetched)
+	if got, err := h.update(t.Context()); err != nil || got != "" || f.fetched.Load() != 1 {
+		t.Fatalf("again: %q %v, %d downloads", got, err, f.fetched.Load())
 	}
 	f.publish(4, "older", program("older"), nil)
 	if got, err := h.update(t.Context()); err != nil || got != "" || h.installedProgram(t) != program("2") {
@@ -110,8 +111,8 @@ func TestASignedReleaseReplacesTheProgramOnce(t *testing.T) {
 func TestAFreshInstallDoesNotDownloadItself(t *testing.T) {
 	f, h := newFakeOTA(t)
 	f.publish(9, "1", program("1"), nil)
-	if got, err := h.update(t.Context()); err != nil || got != "" || f.fetched != 0 {
-		t.Fatalf("%q %v, %d downloads", got, err, f.fetched)
+	if got, err := h.update(t.Context()); err != nil || got != "" || f.fetched.Load() != 0 {
+		t.Fatalf("%q %v, %d downloads", got, err, f.fetched.Load())
 	}
 	var state updateState
 	if err := readJSON(h.updates(), &state); err != nil || state.Sequence != 9 {

@@ -7,7 +7,9 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
+	"time"
 )
 
 const (
@@ -61,6 +63,23 @@ func (h home) serverFor(agent string) []string { return []string{h.program(), "m
 func exists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
+}
+
+func newestIn(dir, pattern string) []string {
+	held, _ := fs.Glob(os.DirFS(dir), pattern)
+	for at, each := range held {
+		held[at] = filepath.Join(dir, filepath.FromSlash(each))
+	}
+	slices.SortFunc(held, func(one, other string) int { return changed(other).Compare(changed(one)) })
+	return held
+}
+
+func changed(path string) time.Time {
+	held, err := os.Stat(path)
+	if err != nil {
+		return time.Time{}
+	}
+	return held.ModTime()
 }
 
 func (h home) readSettings() (settings, error) {

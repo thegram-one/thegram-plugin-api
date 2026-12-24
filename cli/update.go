@@ -42,6 +42,8 @@ type updateState struct {
 	Problem   string    `json:"problem,omitempty"`
 }
 
+func (s updateState) due() bool { return time.Since(s.CheckedAt).Abs() >= updateEvery }
+
 type manifest struct {
 	Schema   string `json:"schema"`
 	Platform string `json:"platform"`
@@ -82,7 +84,7 @@ func openManifest(body []byte) (*manifest, error) {
 }
 
 func (h home) lockUpdates() (func(), error) {
-	if held, err := os.Stat(h.lock()); err == nil && time.Since(held.ModTime()) > lockLimit {
+	if held, err := os.Stat(h.lock()); err == nil && time.Since(held.ModTime()).Abs() > lockLimit {
 		os.Remove(h.lock())
 	}
 	file, err := os.OpenFile(h.lock(), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
@@ -258,7 +260,7 @@ func (h home) updateBehind() {
 		return
 	}
 	var state updateState
-	if readJSON(h.updates(), &state) != nil || time.Since(state.CheckedAt) < updateEvery {
+	if readJSON(h.updates(), &state) != nil || !state.due() {
 		return
 	}
 	command := exec.Command(h.program(), "update", "--quiet")

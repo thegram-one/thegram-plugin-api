@@ -17,16 +17,21 @@ func (r *relay) follow() {
 	r.closing = r.followed.start()
 }
 
+func (a *activity) saw(event string) {
+	a.hear(happening{At: time.Now().UnixMicro(), Event: event, Tool: ownTool})
+}
+
 func (a *activity) tellIn(body []byte) []byte {
-	notes := a.take(happening{At: time.Now().UnixMicro(), Event: "PostToolUse", Takes: true}).Notes
+	notes := a.hand()
 	if len(notes) == 0 {
 		return body
 	}
-	if told, err := withText(body, talkText(notes)); err == nil {
-		return told
+	told, err := withText(body, talkText(notes))
+	a.passed(notes, err == nil)
+	if err != nil {
+		return body
 	}
-	a.keep(notes)
-	return body
+	return told
 }
 
 func withText(body []byte, text string) ([]byte, error) {

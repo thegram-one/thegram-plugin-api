@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 
 	"charm.land/huh/v2"
 	"golang.org/x/term"
@@ -182,18 +183,19 @@ func chooseAgents(present []found, first bool) ([]string, error) {
 	return chosen, err
 }
 
+func confirm(title, description string, chosen *bool) error {
+	return huh.NewConfirm().Title(title).Description(description).
+		Affirmative(say("네", "Yes")).Negative(say("아니요", "No")).Value(chosen).Run()
+}
+
 func chooseUpdates(auto *bool) error {
-	return huh.NewConfirm().
-		Title(say("자동으로 업데이트할까요?", "Update automatically?")).
-		Description(say("에이전트를 시작할 때 새 버전을 확인하고, Thegram이 서명한 것만 설치해요.", "Checks for a new version when an agent starts and installs only what Thegram signed.")).
-		Affirmative(say("네", "Yes")).Negative(say("아니요", "No")).Value(auto).Run()
+	return confirm(say("자동으로 업데이트할까요?", "Update automatically?"),
+		say("에이전트를 시작할 때 새 버전을 확인하고, Thegram이 서명한 것만 설치해요.", "Checks for a new version when an agent starts and installs only what Thegram signed."), auto)
 }
 
 func chooseHooks(hooks *bool) error {
-	return huh.NewConfirm().
-		Title(say("에이전트가 일하는 모습을 Thegram에서 볼까요?", "See your agents at work in Thegram?")).
-		Description(say("일하는 중·기다리는 중·쉬는 중과 폴더 이름을 보여 주고, 에이전트가 맡은 할 일에 달린 댓글을 바로 전해 줘요. 끝낼 때 닫지 않은 할 일도 알려 줘요. 명령, 파일 내용, 대화는 보내지 않아요.", "Shows working, waiting or idle with the folder's name, passes an agent the comments on its task as they come, and reminds it of a task it left open. Commands, file contents and conversations are not sent.")).
-		Affirmative(say("네", "Yes")).Negative(say("아니요", "No")).Value(hooks).Run()
+	return confirm(say("에이전트가 일하는 모습을 Thegram에서 볼까요?", "See your agents at work in Thegram?"),
+		say("일하는 중·기다리는 중·쉬는 중과 폴더 이름을 보여 주고, 에이전트가 맡은 할 일에 달린 댓글을 바로 전해 줘요. 끝낼 때 닫지 않은 할 일도 알려 줘요. 명령, 파일 내용, 대화는 보내지 않아요.", "Shows working, waiting or idle with the folder's name, passes an agent the comments on its task as they come, and reminds it of a task it left open. Commands, file contents and conversations are not sent."), hooks)
 }
 
 func (h home) askKey(server string, replace bool) (string, error) {
@@ -279,29 +281,32 @@ func (h home) shortcut() string {
 func (h home) apply(present []found, wanted wishes) error {
 	var failed []string
 	done := 0
-	for _, each := range present {
-		var err error
-		switch chosen := slices.Contains(wanted.agents, each.id); {
-		case chosen && each.link != linked:
-			err = each.connect(h)
-		case !chosen && each.link == linked:
-			if err = errors.Join(each.leave(h), each.disconnect(h)); err == nil {
-				fmt.Printf("  - %s: %s\n", each.name, say("연결을 풀었어요", "disconnected"))
-				continue
+	chosen := func(each found) bool { return slices.Contains(wanted.agents, each.id) }
+	present = slices.DeleteFunc(present, func(each found) bool { return !chosen(each) && each.link != linked })
+	for each := range together(present, func(each found) found {
+		if !chosen(each) {
+			each.err = each.leave(h)
+			return each
+		}
+		if each.err = nil; each.link != linked {
+			each.err = each.connect(h)
+		}
+		if each.err == nil && each.hook != nil {
+			set := each.unhook
+			if wanted.hooks {
+				set = each.hook
 			}
-		case !chosen:
+			each.err = set(h)
+		}
+		return each
+	}) {
+		if each.err != nil {
+			failed = append(failed, each.name)
+			fmt.Printf("  ✗ %s: %v\n", each.name, each.err)
 			continue
 		}
-		if err == nil && each.hook != nil {
-			if wanted.hooks {
-				err = each.hook(h)
-			} else {
-				err = each.unhook(h)
-			}
-		}
-		if err != nil {
-			failed = append(failed, each.name)
-			fmt.Printf("  ✗ %s: %v\n", each.name, err)
+		if !chosen(each) {
+			fmt.Printf("  - %s: %s\n", each.name, say("연결을 풀었어요", "disconnected"))
 			continue
 		}
 		done++
@@ -337,10 +342,11 @@ func hooksLine(on bool) string {
 }
 
 func (a agent) leave(h home) error {
-	if a.unhook == nil {
-		return nil
+	var err error
+	if a.unhook != nil {
+		err = a.unhook(h)
 	}
-	return a.unhook(h)
+	return errors.Join(err, a.disconnect(h))
 }
 
 func (h home) called() string {
@@ -385,6 +391,8 @@ func (h home) status() error {
 		return err
 	}
 	fmt.Printf("Thegram CLI %s\n", release)
+	find := sync.OnceValues(func() ([]found, []agent) { return findAgents(h) })
+	go find()
 	switch err := greet(held.Server, key); {
 	case key == "":
 		fmt.Println(say("API 키: 없음", "API key: none"))
@@ -411,25 +419,23 @@ func (h home) status() error {
 		fmt.Print(say(". 켜기: ", ". Turn it on: ") + h.called() + " setup")
 	}
 	fmt.Print("\n\n")
-	present, absent := findAgents(h)
-	show(present, absent)
+	show(find())
 	return nil
 }
 
 func (h home) uninstall() error {
 	present, _ := findAgents(h)
+	present = slices.DeleteFunc(present, func(each found) bool { return each.err == nil && each.link != linked })
 	var failed []string
-	for _, each := range present {
-		if each.err == nil && each.link != linked {
-			continue
+	for each := range together(present, func(each found) found {
+		if each.err == nil {
+			each.err = each.leave(h)
 		}
-		err := each.err
-		if err == nil {
-			err = errors.Join(each.leave(h), each.disconnect(h))
-		}
-		if err != nil {
+		return each
+	}) {
+		if each.err != nil {
 			failed = append(failed, each.name)
-			fmt.Printf("  ✗ %s: %v\n", each.name, err)
+			fmt.Printf("  ✗ %s: %v\n", each.name, each.err)
 			continue
 		}
 		fmt.Printf("  - %s: %s\n", each.name, say("연결을 풀었어요", "disconnected"))

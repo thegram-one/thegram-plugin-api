@@ -97,11 +97,7 @@ func TestAddingOneAgentLeavesTheOthersConnected(t *testing.T) {
 }
 
 func TestTheInstalledProgramKnowsItsConnectionsInAHomeBehindALink(t *testing.T) {
-	server, bin, real := acceptingServer(t), t.TempDir(), t.TempDir()
-	user := filepath.Join(t.TempDir(), "home")
-	if err := os.Symlink(real, user); err != nil {
-		t.Skip(err)
-	}
+	server, bin := acceptingServer(t), t.TempDir()
 	if err := os.WriteFile(filepath.Join(bin, "omp"+filepath.Ext(programName)), []byte(saying("{}", 0)), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +105,7 @@ func TestTheInstalledProgramKnowsItsConnectionsInAHomeBehindALink(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	run := func(program string, args ...string) string {
+	run := func(user, program string, args ...string) string {
 		command := exec.Command(program, args...)
 		command.Env = append(livingIn(user), "THEGRAM_TEST_PROGRAM=1", "THEGRAM_API_KEY="+wellShaped, "PATH="+bin, "SystemRoot="+os.Getenv("SystemRoot"))
 		said, err := command.CombinedOutput()
@@ -118,13 +114,26 @@ func TestTheInstalledProgramKnowsItsConnectionsInAHomeBehindALink(t *testing.T) 
 		}
 		return string(said)
 	}
-	run(own, "setup", "--server", server.URL, "--updates", "http://unused.test")
-	config := filepath.Join(user, ".omp", "agent", "mcp.json")
-	if !holds(t, config, `"thegram"`) {
-		t.Fatal("not connected")
-	}
-	if said := run(home{filepath.Join(user, ".thegram")}.program(), "uninstall"); holds(t, config, `"thegram"`) {
-		t.Errorf("a connection was left behind:\n%s", said)
+	for links := range 4 {
+		user := filepath.Join(t.TempDir(), "kim")
+		if err := os.Mkdir(user, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		for range links {
+			next := filepath.Join(t.TempDir(), "people")
+			if err := os.Symlink(filepath.Dir(user), next); err != nil {
+				t.Skip(err)
+			}
+			user = filepath.Join(next, "kim")
+		}
+		run(user, own, "setup", "--server", server.URL, "--updates", "http://unused.test")
+		config := filepath.Join(user, ".omp", "agent", "mcp.json")
+		if !holds(t, config, `"thegram"`) {
+			t.Fatal("not connected")
+		}
+		if said := run(user, home{filepath.Join(user, ".thegram")}.program(), "uninstall"); holds(t, config, `"thegram"`) {
+			t.Errorf("behind %d links a connection was left behind:\n%s", links, said)
+		}
 	}
 }
 

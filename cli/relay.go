@@ -152,7 +152,7 @@ func (r *relay) serve(ctx context.Context, in io.Reader) error {
 func (r *relay) accept(ctx context.Context, running *sync.WaitGroup, line []byte) {
 	var sent message
 	if json.Unmarshal(line, &sent) != nil {
-		r.fail(json.RawMessage("null"), codeParse, "Parse error")
+		r.write(failure(json.RawMessage("null"), codeParse, "Parse error"))
 		return
 	}
 	var params messageParams
@@ -164,7 +164,7 @@ func (r *relay) accept(ctx context.Context, running *sync.WaitGroup, line []byte
 		return
 	}
 	if sent.Method == "initialize" {
-		r.answer(ctx, sent, params, line)
+		r.write(r.answer(ctx, sent, params, line))
 		return
 	}
 	if params.Meta.Session != "" && r.serves != nil {
@@ -174,11 +174,16 @@ func (r *relay) accept(ctx context.Context, running *sync.WaitGroup, line []byte
 	r.mu.Lock()
 	r.pending[string(sent.ID)] = &cancel
 	r.mu.Unlock()
-	if r.followed != nil && sent.Method == toolCall {
-		r.followed.hear(happening{At: time.Now().UnixMicro(), Event: "PreToolUse", Tool: ownTool})
+	follows := r.followed != nil && sent.Method == toolCall
+	if follows {
+		r.followed.saw("PreToolUse")
 	}
 	running.Go(func() {
-		r.answer(call, sent, params, line)
+		answer := r.answer(call, sent, params, line)
+		if follows {
+			r.followed.saw("PostToolUse")
+		}
+		r.write(answer)
 		cancel()
 		r.mu.Lock()
 		defer r.mu.Unlock()
@@ -196,27 +201,24 @@ func (r *relay) cancel(id json.RawMessage) {
 	}
 }
 
-func (r *relay) answer(ctx context.Context, sent message, params messageParams, line []byte) {
+func (r *relay) answer(ctx context.Context, sent message, params messageParams, line []byte) []byte {
 	response, err := r.post(ctx, sent, params, line)
 	if ctx.Err() != nil {
-		return
+		return nil
 	}
 	if err != nil {
-		r.fail(sent.ID, codeFailed, "Thegram could not be reached: "+err.Error()+". A write may have been stored: repeat it with the same request_id.")
-		return
+		return failure(sent.ID, codeFailed, "Thegram could not be reached: "+err.Error()+". A write may have been stored: repeat it with the same request_id.")
 	}
 	defer response.Body.Close()
 	body, err := io.ReadAll(response.Body)
 	if ctx.Err() != nil {
-		return
+		return nil
 	}
 	if err != nil {
-		r.fail(sent.ID, codeFailed, "Thegram's answer broke off: "+err.Error()+". A write may have been stored: repeat it with the same request_id.")
-		return
+		return failure(sent.ID, codeFailed, "Thegram's answer broke off: "+err.Error()+". A write may have been stored: repeat it with the same request_id.")
 	}
 	if response.StatusCode == http.StatusUnauthorized {
-		r.fail(sent.ID, codeFailed, "Thegram refused the API key: it is missing, expired or revoked. Ask the person to run `thegram key` and enter a new one.")
-		return
+		return failure(sent.ID, codeFailed, "Thegram refused the API key: it is missing, expired or revoked. Ask the person to run `thegram key` and enter a new one.")
 	}
 	var said struct {
 		Version string `json:"jsonrpc"`
@@ -225,8 +227,7 @@ func (r *relay) answer(ctx context.Context, sent message, params messageParams, 
 		} `json:"result"`
 	}
 	if json.Unmarshal(body, &said) != nil || said.Version != "2.0" {
-		r.fail(sent.ID, codeFailed, fmt.Sprintf("Thegram answered HTTP %d. Try again in a moment.", response.StatusCode))
-		return
+		return failure(sent.ID, codeFailed, fmt.Sprintf("Thegram answered HTTP %d. Try again in a moment.", response.StatusCode))
 	}
 	if sent.Method == "initialize" && said.Result.Protocol != "" {
 		r.mu.Lock()
@@ -234,9 +235,9 @@ func (r *relay) answer(ctx context.Context, sent message, params messageParams, 
 		r.mu.Unlock()
 	}
 	if r.followed != nil && sent.Method == toolCall {
-		body = r.followed.tellIn(body)
+		return r.followed.tellIn(body)
 	}
-	r.write(body)
+	return body
 }
 
 func (r *relay) post(ctx context.Context, sent message, params messageParams, line []byte) (*http.Response, error) {
@@ -297,27 +298,33 @@ func (r *relay) end() {
 	}
 }
 
-func (r *relay) fail(id json.RawMessage, code int, text string) {
+func failure(id json.RawMessage, code int, text string) []byte {
 	raw, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": id, "error": map[string]any{"code": code, "message": text}})
-	r.write(raw)
+	return raw
 }
 
 func (r *relay) write(raw []byte) {
-	var line bytes.Buffer
-	if json.Compact(&line, raw) != nil {
+	if bytes.IndexByte(raw, '\n') >= 0 {
+		var line bytes.Buffer
+		if json.Compact(&line, raw) != nil {
+			return
+		}
+		raw = line.Bytes()
+	}
+	if len(raw) == 0 {
 		return
 	}
-	line.WriteByte('\n')
 	r.writing.Lock()
 	defer r.writing.Unlock()
-	_, _ = r.out.Write(line.Bytes())
+	_, _ = r.out.Write(append(raw, '\n'))
 }
 
+const encodedText = "=?base64?"
+
 func headerText(value string) string {
-	for _, letter := range []byte(value) {
-		if letter < 0x20 || letter > 0x7e {
-			return "=?base64?" + base64.StdEncoding.EncodeToString([]byte(value)) + "?="
-		}
+	outside := func(letter rune) bool { return letter < 0x20 || letter > 0x7e }
+	if strings.ContainsFunc(value, outside) || strings.Trim(value, " ") != value || strings.HasPrefix(value, encodedText) {
+		return encodedText + base64.StdEncoding.EncodeToString([]byte(value)) + "?="
 	}
 	return value
 }

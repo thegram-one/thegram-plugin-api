@@ -62,7 +62,7 @@ func TestOnlyOurEntryOfAConfigChanges(t *testing.T) {
 					t.Fatalf("connected:\n%s\nwant:\n%s", got, each.connected)
 				}
 			}
-			if err := dropMember(path, "mcpServers", serverName); err != nil {
+			if err := editJSON(path, takeMember("mcpServers", serverName)); err != nil {
 				t.Fatal(err)
 			}
 			if got, _ := os.ReadFile(path); string(got) != each.removed {
