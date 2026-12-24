@@ -261,7 +261,11 @@ func (h home) updateBehind() {
 	if readJSON(h.updates(), &state) != nil || time.Since(state.CheckedAt) < updateEvery {
 		return
 	}
-	command := exec.Command(h.program(), "update", "--quiet")
+	h.behind("update", "--quiet")
+}
+
+func (h home) behind(args ...string) {
+	command := exec.Command(h.program(), args...)
 	command.SysProcAttr = apart()
 	if command.Start() == nil {
 		_ = command.Process.Release()
