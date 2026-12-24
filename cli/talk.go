@@ -130,9 +130,17 @@ func (a *activity) nudge() {
 func (a *activity) await(ctx context.Context, heard happening) []note {
 	a.mu.Lock()
 	a.waiter++
+	a.waits++
 	mine := a.waiter
 	a.stir()
 	a.mu.Unlock()
+	a.nudge()
+	defer func() {
+		a.mu.Lock()
+		a.waits--
+		a.mu.Unlock()
+		a.nudge()
+	}()
 	for {
 		a.mu.Lock()
 		held, changed := a.turns[heard.Session], a.changed

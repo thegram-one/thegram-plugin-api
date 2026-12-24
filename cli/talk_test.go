@@ -148,6 +148,49 @@ func TestAnAgentAtRestIsWokenAndOneAtWorkIsNot(t *testing.T) {
 	})
 }
 
+func TestTheServerIsToldWhetherWordsReachTheAgentNow(t *testing.T) {
+	r := &reports{}
+	last := func() bool {
+		time.Sleep(3 * time.Second)
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		return r.told[len(r.told)-1].Awake
+	}
+	watched(t, r, func(a *activity) {
+		a.hear(happening{At: 1, Event: "UserPromptSubmit"})
+		if last() {
+			t.Error("an agent with no hooks hears only with its next call, also at work")
+		}
+	})
+	watched(t, r, func(a *activity) {
+		a.hooked = true
+		a.hear(happening{At: 1, Event: "UserPromptSubmit"})
+		if !last() {
+			t.Error("an agent at work hears between two steps")
+		}
+		a.stop(context.Background(), happening{At: 2, Event: "Stop", Takes: true})
+		if last() {
+			t.Error("nothing wakes an agent at rest that has no wait")
+		}
+		ctx, leave := context.WithCancel(context.Background())
+		go a.await(ctx, happening{At: 3, Event: waitEvent})
+		if !last() {
+			t.Error("a wait wakes the agent at rest")
+		}
+		leave()
+		if last() {
+			t.Error("the wait is gone")
+		}
+	})
+	watched(t, r, func(a *activity) {
+		a.push = func([]note) {}
+		a.hear(happening{At: 1, Event: "Stop"})
+		if !last() {
+			t.Error("an agent whose program speaks to it is woken at rest")
+		}
+	})
+}
+
 func TestTheServerSaysHowSoonToAskAgain(t *testing.T) {
 	r := &reports{}
 	watched(t, r, func(a *activity) {

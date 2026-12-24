@@ -41,6 +41,7 @@ type happening struct {
 	Kind    string `json:"agent_type,omitempty"`
 	Round   int    `json:"round,omitempty"`
 	Takes   bool   `json:"takes,omitempty"`
+	By      string `json:"by,omitempty"`
 }
 
 func (e happening) asks() bool { return e.Event == "Stop" && e.Helper == "" }
@@ -72,15 +73,15 @@ func toolWord(tool string) (state, what string) {
 		return waiting, "approval"
 	case strings.HasPrefix(name, ownTool):
 		return working, "thegram"
-	case slices.Contains([]string{"bash", "powershell", "shell", "exec_command", "monitor", "eval"}, name):
+	case slices.Contains([]string{"bash", "powershell", "shell", "exec_command", "run_terminal_command", "monitor", "eval"}, name):
 		return working, "command"
-	case slices.Contains([]string{"edit", "write", "multiedit", "notebookedit", "apply_patch", "ast_edit"}, name):
+	case slices.Contains([]string{"edit", "write", "multiedit", "notebookedit", "apply_patch", "ast_edit", "search_replace", "strreplace", "edit_file", "write_file"}, name):
 		return working, "edit"
-	case slices.Contains([]string{"read", "grep", "glob", "find", "ls", "lsp"}, name):
+	case slices.Contains([]string{"read", "grep", "glob", "find", "ls", "lsp", "read_file", "list_dir"}, name):
 		return working, "read"
 	case strings.HasPrefix(name, "web"):
 		return working, "web"
-	case slices.Contains([]string{"task", "agent", "spawn_agent"}, name):
+	case slices.Contains([]string{"task", "agent", "spawn_agent", "spawn_subagent"}, name):
 		return working, "helper"
 	}
 	return working, "tool"
@@ -114,11 +115,12 @@ type report struct {
 	Place   string   `json:"place,omitempty"`
 	Helpers []helper `json:"helpers,omitempty"`
 	Hears   bool     `json:"hears,omitempty"`
+	Awake   bool     `json:"awake"`
 	Heard   []string `json:"heard,omitempty"`
 }
 
 func (r report) same(other report) bool {
-	return r.State == other.State && r.What == other.What && r.Place == other.Place && slices.Equal(r.Helpers, other.Helpers)
+	return r.State == other.State && r.What == other.What && r.Place == other.Place && r.Awake == other.Awake && slices.Equal(r.Helpers, other.Helpers)
 }
 
 type heldTask struct {
@@ -158,12 +160,13 @@ type stopping struct {
 }
 
 type activity struct {
-	send  func(context.Context, report) (answered, error)
-	push  func([]note)
-	hears bool
-	rests time.Duration
-	stops chan stopping
-	wake  chan struct{}
+	send   func(context.Context, report) (answered, error)
+	push   func([]note)
+	hears  bool
+	hooked bool
+	rests  time.Duration
+	stops  chan stopping
+	wake   chan struct{}
 
 	mu      sync.Mutex
 	turns   map[string]*turn
@@ -172,6 +175,7 @@ type activity struct {
 	handed  []string
 	every   time.Duration
 	waiter  int
+	waits   int
 	changed chan struct{}
 }
 
@@ -281,7 +285,8 @@ func (a *activity) current() (report, bool) {
 	if first == nil {
 		return report{}, false
 	}
-	return report{State: first.state, What: first.what, Place: first.place, Helpers: a.helpers}, true
+	awake := a.hooked && first.state == working || a.push != nil || a.waits > 0
+	return report{State: first.state, What: first.what, Place: first.place, Helpers: a.helpers, Awake: awake}, true
 }
 
 func (a *activity) run(ctx context.Context) {

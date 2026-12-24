@@ -15,7 +15,7 @@ Nothing actionable: say so, stop.
 The answer's `start` is all it takes to begin: `skill` (read it first), `steps`, `criterion`, what is `missing`.
 
 ## 3. Do
-Work to the task's `criterion`, nothing wider. Work to split among runs: one task per part, linked `part-of` the whole, as many as there are, `depends` where one waits for another. What you do yourself in one go is lines of the task's `steps` field (`[ ] step`, `[x] step` when done). With no `skill` given, look for one with the kind of work: `vault_query` `find` (a hit under `skills/`), then `vault_skill`. Pass the one you follow as `skill` on `vault_add` and `vault_change`.
+Work to the task's `criterion`, nothing wider. Work to split among runs: one task per part, linked `part-of` the whole, as many as there are, `depends` where one waits for another. What you do yourself in one go is lines of the task's `steps` field (`[ ] step`, `[x] step` when done). With no `skill` given, `vault_skill` with no arguments lists every skill and when it is used: choose by meaning, in whatever language, and read it. Pass the one you follow as `skill` on `vault_add` and `vault_change`.
 
 ## 4. Close
 Criterion met: one edit that sets the task's `status` to `completed` (`cancelled` when it will not be done), whoever owns it. Set `steps` in the same edit, `[x]` on what is done: `steps_left` in the answer names what nothing says was done. No `base_revision`, evidence, `## Handoff` or comment is needed. Done before you registered it: add the task `completed`; the same open task is closed instead.
