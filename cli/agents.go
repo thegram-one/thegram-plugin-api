@@ -53,11 +53,11 @@ var agents = []agent{
 	{"omp", "OMP", "omp", "omp", ompState, ompConnect, ompDisconnect, ompHook, ompUnhook},
 	{"opencode", "OpenCode", "other", "opencode", opencodeState, opencodeConnect, opencodeDisconnect, opencodeHook, opencodeUnhook},
 	{"pi", "Pi", "other", "pi", piState, piConnect, piDisconnect, piHook, piUnhook},
-	{"hermes", "Hermes", "other", "hermes", hermesState, hermesConnect, hermesDisconnect, nil, nil},
+	{"hermes", "Hermes", "other", "hermes", hermesState, hermesConnect, hermesDisconnect, hermesHook, hermesUnhook},
 }
 
 func hooked(id string) bool {
-	return slices.ContainsFunc(agents, func(each agent) bool { return each.id == id && each.hook != nil })
+	return id == "claude" || id == "codex" || id == "opencode"
 }
 
 func watchesItself(agent string) bool { return agent == "omp" || agent == "pi" }

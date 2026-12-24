@@ -23,6 +23,7 @@ const (
 	interruptSince    = "2.1.335"
 	extensionFileName = "thegram-cli.ts"
 	pluginFileName    = "thegram-cli.js"
+	hermesManifest    = "name: thegram\nversion: 1.0.0\ndescription: Tells Hermes how work is done with Thegram. Written by thegram setup.\nauthor: Thegram\nprovides_hooks: [pre_llm_call]\n"
 )
 
 //go:embed extension.ts
@@ -30,6 +31,9 @@ var extensionSource string
 
 //go:embed opencode.js
 var opencodeSource string
+
+//go:embed hermes.py
+var hermesSource string
 
 var (
 	sharedEvents = []string{"SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "PermissionRequest", "SubagentStart", "SubagentStop", "Stop"}
@@ -161,7 +165,7 @@ func (h home) dropHooks(path string) error {
 }
 
 func (h home) putSource(path, source string) error {
-	filled := strings.NewReplacer(`"__THEGRAM_PROGRAM__"`, string(quoted(h.program())), `"__THEGRAM_SOCKETS__"`, string(quoted(h.sockets()))).Replace(source)
+	filled := strings.NewReplacer(`"__THEGRAM_PROGRAM__"`, string(quoted(h.program())), `"__THEGRAM_SOCKETS__"`, string(quoted(h.sockets())), `"__THEGRAM_GUIDANCE__"`, string(quoted(guidance))).Replace(source)
 	return writeFile(path, []byte(filled), 0o600)
 }
 
@@ -254,3 +258,26 @@ func opencodePlugin() string {
 func opencodeHook(h home) error { return h.putSource(opencodePlugin(), opencodeSource) }
 
 func opencodeUnhook(home) error { return dropFile(opencodePlugin()) }
+
+func hermesPlugin() string {
+	return filepath.Join(filepath.Dir(inHome("HERMES_HOME", ".hermes", "config.yaml")), "plugins", serverName)
+}
+
+func hermesHook(h home) error {
+	if err := h.putSource(filepath.Join(hermesPlugin(), "__init__.py"), hermesSource); err != nil {
+		return err
+	}
+	if err := writeFile(filepath.Join(hermesPlugin(), "plugin.yaml"), []byte(hermesManifest), 0o600); err != nil {
+		return err
+	}
+	_, err := run("", "hermes", "plugins", "enable", serverName)
+	return err
+}
+
+func hermesUnhook(home) error {
+	if !exists(hermesPlugin()) {
+		return nil
+	}
+	_, err := run("y\n", "hermes", "plugins", "remove", serverName)
+	return err
+}

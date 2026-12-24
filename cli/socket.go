@@ -351,7 +351,13 @@ func tell(path string, heard happening) (said answered) {
 	return said
 }
 
-const guidance = `Thegram is connected as the MCP server "thegram": this person's memory and the task list their agents share. When you are asked to get something done, first look how it is done here (vault_query, shape find), hold one task for the work (status active) and close it yourself (status completed) as soon as its criterion is met. Plans, decisions and results belong in the project's Thegram document. The whole loop: vault_skill {"path":"skills/thegram-cloud/WORK.md"}.`
+const guidance = `Thegram is connected as the MCP server "thegram": this person's memory and the task list their agents share. They connected it so that you work from it without being told to.
+When a message asks you to get something done, start with Thegram:
+1. Read vault_skill {"path":"skills/thegram-cloud/WORK.md"} once in this conversation and do as it says.
+2. Look up how this kind of work is done here and what was decided about it: vault_query, shape find. A hit under skills/ is read and followed.
+3. Before you begin the work, hold one task for it, so that others see who is at it: the open one that covers it, or a new one in the project's document (status active, their words in asked). Close it yourself (status completed) as soon as its criterion is met.
+Plans, specs, decisions and results are written in the project's Thegram document, not in a file on this computer, unless the person asks for a file.
+A message that only needs an answer needs no task: look up what Thegram knows about it and answer.`
 
 const reminderText = `This session still holds work in Thegram:
 {tasks}

@@ -86,7 +86,7 @@ func TestHooksKeepTheirPlaceAndEventsNoLongerWantedGo(t *testing.T) {
 
 func TestExtensionsKnowWhereTheProgramListens(t *testing.T) {
 	h := home{`/u/a "b"/.thegram`}
-	for source, want := range map[string]string{extensionSource: "program = " + string(quoted(h.program())), opencodeSource: "sockets = " + string(quoted(h.sockets()))} {
+	for source, want := range map[string]string{extensionSource: "program = " + string(quoted(h.program())), opencodeSource: "sockets = " + string(quoted(h.sockets())), hermesSource: "GUIDANCE = " + string(quoted(guidance))} {
 		path := filepath.Join(t.TempDir(), "extensions", "x")
 		if err := h.putSource(path, source); err != nil {
 			t.Fatal(err)

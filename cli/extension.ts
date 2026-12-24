@@ -3,7 +3,7 @@ import { createInterface } from "node:readline"
 
 type Happening = { hook_event_name: string; cwd?: string; tool_name?: string; agent_id?: string; agent_type?: string }
 type Heard = { toolName?: string; willContinue?: boolean }
-type Context = { cwd?: string; agent?: { kind?: string }; agentKind?: string }
+type Context = { cwd?: string; agent?: { kind?: string }; agentKind?: string; sessionManager?: { getSessionId?(): string } }
 type Handler = (heard: Heard | undefined, ctx: Context | undefined) => unknown
 type Message = { customType: string; content: string; display: boolean }
 type Host = {
@@ -15,6 +15,7 @@ type Watch = { child?: ChildProcess; startedAt: number; last: number; asked: ((s
 
 const program = "__THEGRAM_PROGRAM__"
 const agent: string = "__THEGRAM_AGENT__"
+const guidance = "__THEGRAM_GUIDANCE__"
 const answerLimit = 6000
 const restartGap = 60_000
 const key = Symbol.for("thegram-cli.watch")
@@ -74,6 +75,16 @@ export default function (pi: Host) {
   const pass = (name: string, event: string) =>
     main(name, (heard, ctx) => tell({ hook_event_name: event, cwd: ctx?.cwd, tool_name: heard?.toolName }))
 
+  let guided: string | undefined
+  main("before_agent_start", (_heard, ctx) => {
+    const conversation = ctx?.sessionManager?.getSessionId?.() ?? ""
+    if (guided === conversation) return undefined
+    guided = conversation
+    return { message: { customType: "thegram", content: guidance, display: false } }
+  })
+  main("session_compact", () => {
+    guided = undefined
+  })
   pass("session_start", "SessionStart")
   pass("agent_start", "UserPromptSubmit")
   pass("tool_execution_start", "PreToolUse")

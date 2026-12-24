@@ -1,5 +1,10 @@
 # Changelog
 
+## Thegram CLI 0.4.2 — 2026-12-24
+
+- Fixed: OMP, OpenCode, Pi and Hermes were connected but never told how work is done with Thegram, so a plain request was worked on without looking there, without a task and with its plan in a local file. They are now told at the start of every conversation, as Claude Code and Codex are. Nothing needs to be set up again: the first session after the update renews the hooks.
+- The lines every agent gets at the start now say what to do first, in order, and that a message that only needs an answer needs no task.
+
 ## Thegram CLI 0.4.1 — 2026-12-23
 
 - New: an agent can install it by itself. Without a terminal `thegram setup` no longer stops for `--agents` and `--auto-update`: the first time it connects the agents it finds, and later it keeps what was chosen.

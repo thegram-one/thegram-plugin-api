@@ -3,6 +3,7 @@ import { connect } from "node:net"
 import { join } from "node:path"
 
 const sockets = "__THEGRAM_SOCKETS__"
+const guidance = "__THEGRAM_GUIDANCE__"
 const events = {
   "session.execution.started": "UserPromptSubmit",
   "session.execution.succeeded": "Interrupt",
@@ -35,14 +36,32 @@ function hear(type, about, cwd) {
   }
 }
 
+function remembered(ask) {
+  const known = new Map()
+  return (id) => {
+    if (!known.has(id)) known.set(id, ask(id).catch(() => false))
+    return known.get(id)
+  }
+}
+
 export default {
   id: "thegram-cli",
   server(input) {
-    return { event: async ({ event }) => hear(event.type, event.properties, input?.directory) }
+    const helps = remembered(async (id) => Boolean((await input.client.session.get({ path: { id } })).data?.parentID))
+    return {
+      event: async ({ event }) => hear(event.type, event.properties, input?.directory),
+      "experimental.chat.system.transform": async ({ sessionID }, { system }) => {
+        if (sessionID && !(await helps(sessionID))) system.push(guidance)
+      },
+    }
   },
   setup(ctx) {
     const here = ctx.location?.directory
     const own = new Set()
+    const helps = remembered(async (sessionID) => Boolean((await ctx.session.get({ sessionID })).parentID))
+    void ctx.session.hook("context", async (request) => {
+      if (!(await helps(request.sessionID))) request.system.push({ type: "text", text: guidance })
+    })
     const controller = new AbortController()
     void (async () => {
       for await (const event of ctx.event.subscribe({ signal: controller.signal })) {
