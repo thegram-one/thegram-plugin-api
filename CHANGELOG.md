@@ -8,6 +8,10 @@
 - The program now tells Thegram whether a comment reaches the agent now or only when it is spoken to again, as with Claude Code run by an app, so the web can say which.
 - Fixed: `thegram setup` failed after 90 seconds where Codex is signed in with ChatGPT and its remote plugins do not answer. It now waits five seconds and goes on without them.
 
+## 5.20.1 — 2026-12-24
+
+- Skill: copied from `thegram-vault` 2c941f17. A skill is chosen from the list of all skills by what it is for, not by a search for words, so it is found whatever words or language the request is in.
+
 ## Thegram CLI 0.4.1 — 2026-12-23
 
 - New: an agent can install it by itself. Without a terminal `thegram setup` no longer stops for `--agents` and `--auto-update`: the first time it connects the agents it finds, and later it keeps what was chosen.
