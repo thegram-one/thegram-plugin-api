@@ -1,5 +1,9 @@
 # Changelog
 
+## Thegram CLI 0.4.5 — 2026-12-25
+
+- The page that asks for a key draws no ring around the field or the button in focus.
+
 ## Thegram CLI 0.4.4 — 2026-12-24
 
 - Fixed: agents kept making a folder called `work` and putting every new document in it, also after it was deleted. The lines every agent gets at the start now say to choose first whose work it is, a personal vault or a team's, then the folder in that vault that holds documents of the same kind, and to make a new folder only when none fits.
