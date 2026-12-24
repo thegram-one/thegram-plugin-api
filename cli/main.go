@@ -65,6 +65,9 @@ func start(args []string) error {
 		return h.replaceKey()
 	case "update":
 		return h.updateNow(len(args) > 0 && args[0] == "--quiet")
+	case "renew":
+		h.renewHooks()
+		return nil
 	case "uninstall":
 		return h.uninstall()
 	case "self-test":
@@ -115,7 +118,7 @@ func (h home) serveMCP(agent string) error {
 	}
 	h.updateBehind()
 	if chosen.Hooks && chosen.HookedBy != release {
-		go h.renewHooks()
+		h.behind("renew")
 	}
 	signal.Ignore(syscall.SIGPIPE)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
@@ -191,6 +194,9 @@ func (h home) updateNow(quiet bool) error {
 	ctx, cancel := context.WithTimeout(context.Background(), updateLimit)
 	defer cancel()
 	version, err := h.update(ctx)
+	if version != "" {
+		h.behind("renew")
+	}
 	switch {
 	case quiet || err != nil:
 		return err

@@ -86,7 +86,7 @@ An agent that stops while it still holds a task in Thegram is told so once, to c
 
 ## Updates
 
-With automatic updates on, the program asks `https://ota.thegram.one` for a newer release when an agent starts it, at most once an hour and without holding the agent up. A release is installed only when it is signed with Thegram's release key, is newer than the one installed, and starts and reaches Thegram on this computer. Otherwise the installed program stays, and `thegram status` says why. Running sessions keep the program they started with. The first session after an update renews the hooks of the connected agents.
+With automatic updates on, the program asks `https://ota.thegram.one` for a newer release when an agent starts it, at most once an hour and without holding the agent up. A release is installed only when it is signed with Thegram's release key, is newer than the one installed, and starts and reaches Thegram on this computer. Otherwise the installed program stays, and `thegram status` says why. Running sessions keep the program they started with. An update also renews the hooks of the connected agents; sessions started after that use them.
 
 On Windows a program that is running cannot be overwritten: the new one takes its name, the old one is set aside and removed when nothing runs it.
 

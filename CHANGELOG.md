@@ -1,5 +1,9 @@
 # Changelog
 
+## Thegram CLI 0.4.3 — 2026-12-24
+
+- Fixed: after an update the hooks of the connected agents were renewed only by a session that stayed open for some seconds. A short one, such as `claude -p`, ended the renewal, and the next ten minutes of sessions did not try again. The renewal now runs by itself, right after the update.
+
 ## Thegram CLI 0.4.2 — 2026-12-24
 
 - New: `thegram setup` connects Grok Build, Cursor and Muse Code too (`--add grok`, `cursor`, `muse`), with hooks.
