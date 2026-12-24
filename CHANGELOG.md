@@ -1,5 +1,13 @@
 # Changelog
 
+## Thegram CLI 0.4.4 — 2026-12-24
+
+- Fixed: agents kept making a folder called `work` and putting every new document in it, also after it was deleted. The lines every agent gets at the start now say to choose first whose work it is, a personal vault or a team's, then the folder in that vault that holds documents of the same kind, and to make a new folder only when none fits.
+
+## 5.20.2 — 2026-12-24
+
+- Skill: copied from `thegram-vault` 7e60b073. A new document goes to a personal or a team vault by whose work it is, then into the folder that fits; a new folder is made only when none does.
+
 ## Thegram CLI 0.4.3 — 2026-12-24
 
 - Fixed: after an update the hooks of the connected agents were renewed only by a session that stayed open for some seconds. A short one, such as `claude -p`, ended the renewal, and the next ten minutes of sessions did not try again. The renewal now runs by itself, right after the update.

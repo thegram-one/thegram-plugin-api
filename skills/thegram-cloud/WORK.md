@@ -1,6 +1,6 @@
 # Work from Thegram
 
-One loop: pull, take, do, close, teach. A task is work anyone can take and close on its own: a request, or a part of it that another run can do. A hundred such parts are a hundred tasks. The rest is records.
+One loop: pull, take, do, close, teach. A task is work anyone can take and close on its own: a request, or a part of it that another run can do. The rest is records.
 
 ## 1. Pull
 `vault_query` on the project document: `state` (open work), `list` with `where owner = me`. With no scope, shape `comments`, `addressed: true`: what was written to you.
@@ -29,5 +29,5 @@ The next one to do this is someone else. When a person says how such work is don
 When the project's facts changed, replace `## Handoff` (done, open, next step) in an edit of its own. An `evidence` record (command and result, or PR/commit ref) linked `supports` helps the next reader. A result the person should read: one comment on the task they asked for, what now holds and refs; no mentions, no label (`Progress:`, `Done:`). Merging or deploying follows the instruction or earlier policy; else add a blocker record.
 
 ## Documents: replace, do not append
-One document per project: `## Architecture` (current design), decisions as records, `## Handoff`, open tasks.
+One document per project, placed as `@guide/write` says (personal or team vault, then folder): `## Architecture`, decisions as records, `## Handoff`, open tasks.
 When a fact changes, edit its section in place and delete what is now false. Never add `Progress:`, `Finding:` or dated sections. Record only what the code cannot say, each current fact with its commit.
