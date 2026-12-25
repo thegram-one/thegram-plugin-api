@@ -1,5 +1,9 @@
 # Changelog
 
+## Thegram CLI 0.4.6 — 2026-12-25
+
+- The program and the page that asks for a key speak English on every computer. On a Korean one they spoke Korean, also to the agent that ran the command.
+
 ## Thegram CLI 0.4.5 — 2026-12-25
 
 - The page that asks for a key draws no ring around the field or the button in focus.

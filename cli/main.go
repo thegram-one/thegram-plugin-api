@@ -23,7 +23,7 @@ var licenses string
 func main() {
 	err := start(os.Args[1:])
 	if errors.Is(err, huh.ErrUserAborted) {
-		err = errors.New(say("그만뒀어요. 바뀐 것은 없어요", "stopped; nothing was changed"))
+		err = errors.New("stopped; nothing was changed")
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "thegram: "+err.Error())
@@ -79,25 +79,13 @@ func start(args []string) error {
 		fmt.Print(licenses)
 		return nil
 	case "help", "--help", "-h":
-		fmt.Print(usage())
+		fmt.Print(usage)
 		return nil
 	}
-	return fmt.Errorf("%s: %s\n\n%s", say("없는 명령", "unknown command"), command, usage())
+	return fmt.Errorf("unknown command: %s\n\n%s", command, usage)
 }
 
-func usage() string {
-	return say(`사용법: thegram <명령>
-
-  setup      코딩 에이전트를 찾아 Thegram에 연결해요 (다시 실행하면 선택을 바꿔요)
-  status     연결 상태와 버전을 보여요
-  key        API 키를 바꿔요
-  update     지금 업데이트해요
-  uninstall  모든 연결과 이 프로그램을 지워요
-  version    버전을 보여요
-
-에이전트 하나만 더하기: thegram setup --add claude
-목록에 없는 에이전트: MCP 서버로 "thegram mcp <에이전트 이름>"을 등록해요
-`, `Usage: thegram <command>
+const usage = `Usage: thegram <command>
 
   setup      find the coding agents on this computer and connect them (run again to change)
   status     show the connections and the version
@@ -108,8 +96,7 @@ func usage() string {
 
 Connect one more agent: thegram setup --add claude
 An agent that is not listed: register "thegram mcp <agent name>" as its MCP server
-`)
-}
+`
 
 func (h home) serveMCP(agent string) error {
 	chosen, err := h.readSettings()
@@ -201,9 +188,9 @@ func (h home) updateNow(quiet bool) error {
 	case quiet || err != nil:
 		return err
 	case version == "":
-		fmt.Println(say("이미 최신이에요", "Already up to date") + ": " + release)
+		fmt.Println("Already up to date: " + release)
 	default:
-		fmt.Printf("%s: %s → %s\n", say("업데이트했어요", "Updated"), release, version)
+		fmt.Printf("Updated: %s → %s\n", release, version)
 	}
 	return nil
 }

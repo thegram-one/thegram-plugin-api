@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="{language}">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>{title}</title>
+<title>Connect this computer to Thegram</title>
 <style>
 :root { color-scheme: light dark; font: 16px/1.6 system-ui, sans-serif; }
 body { max-width: 26rem; margin: 15vh auto 0; padding: 0 1.5rem; }
@@ -16,13 +16,13 @@ button { width: 100%; margin-top: .75rem; padding: .625rem; border: 0; border-ra
 p { color: GrayText; font-size: .875rem; }
 p[role] { color: light-dark(#c62828, #ff8a80); }
 </style>
-<h1>{title}</h1>
+<h1>Connect this computer to Thegram</h1>
 <form method="post"{form}>
-<a href="{page}" target="_blank" rel="noopener">{make}</a>
-<label for="key">{label}</label>
+<a href="{page}" target="_blank" rel="noopener">Create an API key</a>
+<label for="key">Paste the key here</label>
 <input id="key" name="key" type="password" autocomplete="off" required autofocus>
 <p role="alert">{problem}</p>
-<button>{connect}</button>
-<p>{note}</p>
+<button>Connect</button>
+<p>The key is kept on this computer only. Your agent does not see it.</p>
 </form>
-<div{end}>{done}</div>
+<div{end}>The key was received. Close this window and go back to your agent.</div>
