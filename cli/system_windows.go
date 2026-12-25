@@ -153,11 +153,6 @@ func shortPath(path string) (string, error) {
 	return windows.UTF16ToString(short[:size]), nil
 }
 
-func systemKorean() bool {
-	languages, err := windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME)
-	return err == nil && len(languages) > 0 && strings.HasPrefix(languages[0], "ko")
-}
-
 func openPage(page string) bool {
 	return exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "rundll32.exe"), "url.dll,FileProtocolHandler", page).Start() == nil
 }

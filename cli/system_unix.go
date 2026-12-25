@@ -37,14 +37,6 @@ func hookProgram(path string) string {
 	return "'" + strings.ReplaceAll(path, "'", `'\''`) + "'"
 }
 
-func systemKorean() bool {
-	if runtime.GOOS != "darwin" {
-		return false
-	}
-	said, err := exec.Command("defaults", "read", "-g", "AppleLocale").Output()
-	return err == nil && strings.HasPrefix(string(said), "ko")
-}
-
 func openPage(page string) bool {
 	switch {
 	case runtime.GOOS == "darwin":
