@@ -359,7 +359,7 @@ func tell(path string, heard happening) (said answered) {
 const guidance = `Thegram is connected as the MCP server "thegram": this person's memory and the task list their agents share. They connected it so that you work from it without being told to.
 When a message asks you to get something done, start with Thegram:
 1. Read vault_skill {"path":"skills/thegram-cloud/WORK.md"} once in this conversation and do as it says.
-2. See how this kind of work is done here: vault_skill with no arguments lists every skill with its title and when it is used. Choose by meaning, whatever language it is written in; read the one that fits and do every step.
+2. See how this kind of work is done here: vault_skill with query, the words of the work in any language, finds its skill, the best first; read the one that fits and do every step. When the answer to taking or adding a task already names a skill, read that one: no search is needed.
 3. Look up what was decided about it: vault_query, shape find.
 4. Before you begin the work, hold one task for it, so that others see who is at it: the open one that covers it, or a new one in the project's document (status active, their words in asked). One search for the project's document is enough: when it finds none, the project is new here, and you make one. Choose first whose it is, a personal vault or a team's, then the folder in that vault that holds documents of the same kind; make a new folder only when none fits. Close it yourself (status completed) as soon as its criterion is met.
 Plans, specs, decisions and results are written in the project's Thegram document, not in a file on this computer, unless the person asks for a file.

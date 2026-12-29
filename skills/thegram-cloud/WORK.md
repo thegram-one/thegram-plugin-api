@@ -15,15 +15,15 @@ Nothing actionable: say so, stop.
 The answer's `start` is all it takes to begin: `skill` (read it first), `steps`, `criterion`, what is `missing`.
 
 ## 3. Do
-Work to the task's `criterion`, nothing wider. Work to split among runs: one task per part, linked `part-of` the whole, as many as there are, `depends` where one waits for another. What you do yourself in one go is lines of the task's `steps` field (`[ ] step`, `[x] step` when done). With no `skill` given, `vault_skill` with no arguments lists every skill and when it is used: choose by meaning, in whatever language, and read it. Pass the one you follow as `skill` on `vault_add` and `vault_change`.
+Work to the task's `criterion`, nothing wider. Work to split among runs: one task per part, linked `part-of` the whole, as many as there are, `depends` where one waits for another. What you do yourself in one go is lines of the task's `steps` field (`[ ] step`). The person watches them: set each to `[x]` when done, not all at the close; no `base_revision`. A `skill` the answer names: read it, no search. With none, `vault_skill` `query` (the work's words, any language) ranks them: read what fits. Pass the one you follow as `skill` on `vault_add` and `vault_change`.
 
 ## 4. Close
-Criterion met: one edit that sets the task's `status` to `completed` (`cancelled` when it will not be done), whoever owns it. Set `steps` in the same edit, `[x]` on what is done: `steps_left` in the answer names what nothing says was done. No `base_revision`, evidence, `## Handoff` or comment is needed. Done before you registered it: add the task `completed`; the same open task is closed instead.
+Criterion met: one edit that sets the task's `status` to `completed` (`cancelled` when it will not be done), whoever owns it. The last `[x]` goes in it: `steps_left` names what nothing says was done. No `base_revision`, evidence, `## Handoff` or comment is needed. Done before you registered it: add the task `completed`; the same open task is closed instead.
 - A credential, a spend or a term to accept comes from the instruction or earlier policy. When it is missing, never ask a person: add one `blocker` record (`fields.missing`, linked `blocks` to the task) and go on with other work. It goes after seven days unless it is named again.
 - Handing over: set the task back to `open` with a one-line comment for the next reader; the next run takes it from the pool. No task of yours stays `active` after the final answer.
 
 ## 5. Teach
-The next one to do this is someone else. When a person says how such work is done here, write that as a skill before you begin: @guide/skill. `make_skill` in the answer to a close: write the document its `do` gives, now, while you know how. `improve_skill`: send its `do` when the next one should do it your way too. New tasks of the kind are given the skill and its steps by themselves.
+The next one to do this is someone else. When a person says how such work is done here, write that as a skill before you begin: @guide/skill. `make_skill` in the answer to a close: write the document its `do` gives, while you know how. `improve_skill`: send its `do` when the next one should do it your way too. New tasks of the kind get the skill and its steps.
 
 ## 6. Record, only when it helps
 When the project's facts changed, replace `## Handoff` (done, open, next step) in an edit of its own. An `evidence` record (command and result, or PR/commit ref) linked `supports` helps the next reader. A result the person should read: one comment on the task they asked for, what now holds and refs; no mentions, no label (`Progress:`, `Done:`). Merging or deploying follows the instruction or earlier policy; else add a blocker record.
