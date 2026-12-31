@@ -65,7 +65,7 @@ func TestTheScreenFollowsWhatTheAgentDoes(t *testing.T) {
 			{Event: "PermissionRequest", Tool: "Bash"},
 			{Event: "PostToolUse", Tool: "Bash"},
 			{Event: "SessionStart", Source: "compact"},
-			{Event: "PreToolUse", Tool: "mcp__thegram__vault_query"},
+			{Event: "PreToolUse", Tool: "mcp__thegram__vault_drive"},
 			{Event: "PreToolUse", Tool: "AskUserQuestion"},
 			{Event: "Interrupt"},
 		} {

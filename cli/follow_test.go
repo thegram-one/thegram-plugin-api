@@ -49,7 +49,7 @@ func TestAnAgentWithNoHooksIsShownAndHearsTheCommentsInItsAnswers(t *testing.T) 
 	go func() { done <- bot.serve(t.Context(), inside); outside.Close() }()
 	answers := json.NewDecoder(out)
 	ask := func() (texts []string) {
-		_, _ = io.WriteString(in, call(1, "vault_read")+"\n")
+		_, _ = io.WriteString(in, call(1, "vault_drive")+"\n")
 		var said struct {
 			Result struct {
 				Content []struct{ Text string }
@@ -72,7 +72,7 @@ func TestAnAgentWithNoHooksIsShownAndHearsTheCommentsInItsAnswers(t *testing.T) 
 	for deadline := time.Now().Add(20 * time.Second); len(got) < 2 && time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
 		got = ask()
 	}
-	if len(got) != 2 || got[0] != "the answer" || !strings.Contains(got[1], `"request_id":"a-c1"`) {
+	if len(got) != 2 || got[0] != "the answer" || !strings.Contains(got[1], `--reply=ct_c1`) {
 		t.Fatalf("%q", got)
 	}
 	if got = ask(); len(got) != 1 {
@@ -110,7 +110,7 @@ func TestACommentThatFitsNoAnswerWaitsForTheNext(t *testing.T) {
 	if got := a.tellIn(refused); string(got) != string(refused) {
 		t.Errorf("%s", got)
 	}
-	if got := a.tellIn([]byte(`{"jsonrpc":"2.0","id":1,"result":{"content":[]}}`)); !strings.Contains(string(got), "a-c1") {
+	if got := a.tellIn([]byte(`{"jsonrpc":"2.0","id":1,"result":{"content":[]}}`)); !strings.Contains(string(got), "ct_c1") {
 		t.Errorf("%s", got)
 	}
 }

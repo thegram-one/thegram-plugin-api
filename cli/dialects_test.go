@@ -20,7 +20,7 @@ func TestEachAgentsHookIsReadInItsOwnWords(t *testing.T) {
 			happening{Event: "Stop", Session: "s", Place: "/w", Takes: true, By: "grok"}},
 		"Grok closes": {"grok", `{"hook_event_name":"Stop","session_id":"s","reason":"shutdown"}`,
 			happening{Event: "Interrupt", Session: "s", By: "grok"}},
-		"Grok calls Thegram": {"grok", `{"hook_event_name":"PreToolUse","tool_name":"thegram__vault_read"}`,
+		"Grok calls Thegram": {"grok", `{"hook_event_name":"PreToolUse","tool_name":"thegram__vault_drive"}`,
 			happening{Event: "PreToolUse", Tool: ownTool, By: "grok"}},
 		"Cursor starts": {"cursor", `{"hook_event_name":"sessionStart","conversation_id":"c","workspace_roots":["/w","/x"]}`,
 			happening{Event: "SessionStart", Session: "c", Place: "/w", Takes: true, By: "cursor"}},
