@@ -12,11 +12,12 @@ Use the server instructions and the drive, even if this skill is absent. If the 
 | Remember the person's words; register their own to-do or appointment | `note`; with `--task` or `--event` it is a to-do or an appointment in their home |
 | The person corrected you, or what you tried did not work | a record in the project's document, as it happens: a `requirement` in their words, or a `failure` |
 | Create a named document or add records to one | `cat > <file>`, `cat > <file>#<id>` |
-| Find stored facts; recover a missing preference before acting | `search`, then `cat` what a hit names; cite its title |
+| Find stored facts; recover a missing preference before acting | `search`; a hit that answers is enough, else `cat` the record or section it names; cite its title |
 | Count or list records; where work stands | `records`, `state` |
 | Look up a reference dataset (law, housing or other public data) | `ls /` first to discover a shared read-only vault; name it in `search` |
-| Revise an existing document | `sed -i`, `patch`, `set`; `cat >` for its whole text once you read it |
-| Read an uploaded file (hwp, docx, xlsx, pptx, pdf …) | `search` its file name, then `cat` it: `Report.docx.md` is the file's content. Name the file, never `.md`, a path, revision or id. To change the file itself: `/guide/files.md` |
+| Revise an existing document | `sed -i`, `patch`, `set`; `cat > <file>§<heading>` for a section you read |
+| Read an uploaded file (hwp, docx, xlsx, pptx, pdf …) | `search` its file name and your words: `Report.docx.md` is the file's content, read by its sections. Name the file, never `.md`, a path, revision or id. To change the file itself: `/guide/files.md` |
+| Share or fetch a file of any other kind (code, data, a picture, an archive) | `upload`, `download`; `cat` where it is text: `/guide/files.md` |
 
 A note or an edit needs no guide. Before a conversation's first document or records, `cat /guide/write.md` once, before you choose its path: where a new document goes, what makes a fact a decision, a requirement or a failure rather than knowledge, and the form of a page: only what is true now (no change log, old-against-new columns or rollback history), a fact the reader needs as a card, tables for comparison. `/guide/types.md` and `/guide/body.md` hold the detail, `/guide/commands.md` every option. A numeric target is a goal, an observation a metric; omit dates not in the source. What a write answers is what was stored: read back only what a note in it names or a partial write left.
 
