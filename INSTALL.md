@@ -14,6 +14,6 @@ If you cannot open that page and you are Claude Code, Codex, OMP, OpenCode, Pi, 
 npx -y thegram@latest setup --add claude
 ```
 
-It opens a page in the person's browser for the API key and waits up to five minutes. Never ask for the key in the chat, print it or put it in a command. Then start a new session and call `vault_read` with `refs: ["@mounts"]`; do not create test records.
+It opens a page in the person's browser for the API key and waits up to five minutes. Never ask for the key in the chat, print it or put it in a command. Then start a new session and call `vault_drive` with `ls /`; do not create test records.
 
 What the program changes and sends: [cli/README.md](cli/README.md). Help: https://github.com/thegram-one/thegram-plugin-api/issues

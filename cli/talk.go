@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
@@ -42,6 +41,11 @@ func (n note) kind() string {
 	return "another agent's opinion"
 }
 
+// word is a path as a command line takes it.
+func word(path string) string {
+	return "'" + strings.ReplaceAll(path, "'", `'\''`) + "'"
+}
+
 func (n note) String() string {
 	place, called := n.Ref, ""
 	if n.Title != "" {
@@ -50,8 +54,7 @@ func (n note) String() string {
 	if n.Called {
 		called = ", calling you"
 	}
-	answer, _ := json.Marshal(map[string]string{"op": "comment", "path": n.Path, "action": "reply", "thread": n.Thread, "request_id": "a-" + n.ID, "text": "…"})
-	return fmt.Sprintf("- %s, %s%s, on %s:\n  %q\n  To answer: vault_change %s", n.By, n.kind(), called, place, n.Text, answer)
+	return fmt.Sprintf("- %s, %s%s, on %s:\n  %q\n  To answer, vault_drive: comment %s --reply=%s …", n.By, n.kind(), called, place, n.Text, word(n.Path), n.Thread)
 }
 
 func talkText(notes []note) string {

@@ -18,7 +18,7 @@ import (
 )
 
 func said(id string) note {
-	return note{ID: id, Path: "@mounts/v/Plan.gram", Ref: "@mounts/v/Plan.gram#t1", Title: "Fix the search", Thread: "ct_1", By: "Codex · Roy", Text: "Look at the \"index\" first"}
+	return note{ID: id, Path: "@mounts/v/Plan.gram", Ref: "@mounts/v/Plan.gram#t1", Title: "Fix the search", Thread: "ct_" + id, By: "Codex · Roy", Text: "Look at the \"index\" first"}
 }
 
 func ids(notes []note) []string {
@@ -47,7 +47,7 @@ func TestACommentIsHandedOverOnceAndThenAcknowledged(t *testing.T) {
 		tool := func(at int64, takes bool, helper string) []string {
 			return ids(a.take(happening{At: at, Event: "PostToolUse", Tool: "Read", Takes: takes, Helper: helper}).Notes)
 		}
-		a.hear(happening{At: 1, Event: "PreToolUse", Tool: "mcp__thegram__vault_change"})
+		a.hear(happening{At: 1, Event: "PreToolUse", Tool: "mcp__thegram__vault_drive"})
 		time.Sleep(3 * time.Second)
 		r.write(said("c1"), said("c2"))
 		time.Sleep(beatEvery)
@@ -121,7 +121,7 @@ func TestAnAgentAtRestIsWokenAndOneAtWorkIsNot(t *testing.T) {
 				woken <- ids(a.await(context.Background(), happening{At: at, Event: waitEvent}))
 			}()
 		}
-		a.hear(happening{At: 1, Event: "PreToolUse", Tool: "mcp__thegram__vault_change"})
+		a.hear(happening{At: 1, Event: "PreToolUse", Tool: "mcp__thegram__vault_drive"})
 		time.Sleep(3 * time.Second)
 		wait(3)
 		time.Sleep(time.Second)
@@ -216,7 +216,7 @@ func TestTheWordsSayWhoseTheyAreAndHowToAnswer(t *testing.T) {
 	text := talkText([]note{said("c1"), {ID: "c2", Path: "@mounts/v/Plan.gram", Ref: "@mounts/v/Plan.gram", Thread: "ct_2", By: "Roy", Person: true, Request: true, Called: true, Text: "Go"}})
 	for _, want := range []string{
 		`- Codex · Roy, another agent's opinion, on "Fix the search" (@mounts/v/Plan.gram#t1):`, `"Look at the \"index\" first"`,
-		`{"action":"reply","op":"comment","path":"@mounts/v/Plan.gram","request_id":"a-c1","text":"…","thread":"ct_1"}`,
+		`comment '@mounts/v/Plan.gram' --reply=ct_c1 …`,
 		`- Roy, a person's request, calling you, on @mounts/v/Plan.gram:`,
 	} {
 		if !strings.Contains(text, want) {
@@ -281,7 +281,7 @@ func TestTheHooksOfASessionCarryTheWordsAndWakeIt(t *testing.T) {
 		}
 	}
 	say(said("c1"))
-	hook(h.hookCommand(), `{"hook_event_name":"PreToolUse","tool_name":"mcp__thegram__vault_change"}`)
+	hook(h.hookCommand(), `{"hook_event_name":"PreToolUse","tool_name":"mcp__thegram__vault_drive"}`)
 	var heard string
 	for deadline := time.Now().Add(20 * time.Second); heard == "" && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		heard, _ = hook(h.hookCommand(), `{"hook_event_name":"PostToolUse","tool_name":"Read"}`)
@@ -300,7 +300,7 @@ func TestTheHooksOfASessionCarryTheWordsAndWakeIt(t *testing.T) {
 		time.Sleep(200 * time.Millisecond)
 		say(said("c3"))
 	}()
-	if woken, code := hook(h.wakeCommand(), `{"hook_event_name":"Stop"}`); code != 2 || !strings.Contains(woken, `"request_id":"a-c3"`) {
+	if woken, code := hook(h.wakeCommand(), `{"hook_event_name":"Stop"}`); code != 2 || !strings.Contains(woken, `--reply=ct_c3`) {
 		t.Errorf("woken with code %d: %s", code, woken)
 	}
 	environment = append(environment, entryVariable+"=sdk-cli")
@@ -335,13 +335,13 @@ func TestAWatchedAgentHearsTheWordsByItself(t *testing.T) {
 	}
 	say(said("c1"))
 	_, _ = io.WriteString(in, `{"at":1,"hook_event_name":"UserPromptSubmit"}`+"\n")
-	if got := next(); got.Mine || !strings.Contains(got.Say, `"request_id":"a-c1"`) {
+	if got := next(); got.Mine || !strings.Contains(got.Say, `--reply=ct_c1`) {
 		t.Errorf("%+v", got)
 	}
 	time.Sleep(3 * time.Second)
 	say(said("c2"))
 	_, _ = io.WriteString(in, `{"at":2,"hook_event_name":"Stop"}`+"\n")
-	if got := next(); !got.Mine || !strings.Contains(got.Say, `"request_id":"a-c2"`) || strings.Contains(got.Say, "a-c1") {
+	if got := next(); !got.Mine || !strings.Contains(got.Say, `--reply=ct_c2`) || strings.Contains(got.Say, "ct_c1") {
 		t.Errorf("%+v", got)
 	}
 	in.Close()

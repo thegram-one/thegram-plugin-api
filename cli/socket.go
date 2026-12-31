@@ -358,15 +358,15 @@ func tell(path string, heard happening) (said answered) {
 
 const guidance = `Thegram is connected as the MCP server "thegram": this person's memory, which their agents share. They connected it so that you work from it without being told to.
 Before you start on what a message asks:
-1. Look up what is known about it: vault_query, shape find. A decision is followed, a requirement is kept, and what is recorded as a failure is not tried again.
-2. See how this kind of work is done here: vault_skill with query, the words of the work in any language, finds its skill, the best first; read the one that fits and do every step.
+1. Look up what is known about it with the tool vault_drive: search <the words of the work>. A decision is followed, a requirement is kept, and what is recorded as a failure is not tried again.
+2. See how this kind of work is done here: search <the words of the work, in any language> /skills finds its skill, the best first; cat the one that fits and do every step.
 While you work, write these to the project's document in Thegram the moment they happen, one line each, without being asked:
 - The person corrects you, or says how it is to be from now on: a requirement, in their words.
 - You made a mistake, or what you tried did not work: a failure, saying what was tried.
 - Something was chosen: a decision, under the name of who chose.
 Write only what someone on other work, later, would need, and never a secret. Look first whether it is there already: correct that record, or its type, instead of adding a second one.
 Plans, specs and results are written in the project's Thegram document, not in a file on this computer, unless the person asks for a file. One search for that document is enough: when it finds none, the project is new here, and you make one. Choose first whose it is, a personal vault or a team's, then the folder in that vault that holds documents of the same kind; make a new folder only when none fits.
-Make no task in Thegram for your own work. Only when the person asks for one, or gives you one, read vault_skill {"path":"skills/thegram-cloud/WORK.md"}.`
+Make no task in Thegram for your own work. Only when the person asks for one, or gives you one, cat /skills/thegram-cloud/WORK.md.`
 
 func (h home) hook(by string, in io.Reader, out io.Writer) {
 	heard, err := readHook(by, in, time.Now().UnixMicro())
