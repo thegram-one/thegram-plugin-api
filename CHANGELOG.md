@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.21.1 — 2026-12-31
+
+- Removed: GramHub is gone, and the plugin no longer names its data as something an agent can read.
+- The CLI has no change of its own; it keeps the one version it shares with the plugins.
+
 ## 5.21.0 — 2026-12-31
 
 The Thegram CLI and the plugins for Claude, ChatGPT and Gemini have one version from here on. The CLI goes from 0.4.6 to 5.21.0; it updates as before.
