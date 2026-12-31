@@ -1,8 +1,8 @@
 {
   "name": "thegram-api",
   "displayName": "Thegram (API key)",
-  "version": "5.21.0",
-  "description": "Connect Claude Code to Thegram with a scoped API key. Query, read and cite linked goals, decisions, requirements, evidence and sources in Thegram vaults and shared GramHub vaults, and save typed records only when you ask.",
+  "version": "5.21.1",
+  "description": "Connect Claude Code to Thegram with a scoped API key. Query, read and cite linked goals, decisions, requirements, evidence and sources in Thegram vaults, and save typed records only when you ask.",
   "author": {
     "name": "Roy Kim",
     "url": "https://thegram.one"
@@ -24,7 +24,6 @@
     "records",
     "sources",
     "history",
-    "gramhub",
     "mcp"
   ],
   "userConfig": {
