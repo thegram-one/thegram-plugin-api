@@ -12,7 +12,7 @@ offer() {
 
 cat <<EOF
 class Thegram < Formula
-  desc "Connect coding agents to Thegram with one API key"
+  desc "Shared memory of decisions, rules and failures for coding agents"
   homepage "https://thegram.one"
   version "$version"
   license "Apache-2.0"

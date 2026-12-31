@@ -19,7 +19,6 @@ const (
 	toolLimit    = 2 * time.Hour
 	turnKept     = time.Minute
 	refusedPause = time.Hour
-	remindGap    = 15 * time.Minute
 	helpersMost  = 32
 	shownMost    = 80
 )
@@ -123,17 +122,11 @@ func (r report) same(other report) bool {
 	return r.State == other.State && r.What == other.What && r.Place == other.Place && r.Awake == other.Awake && slices.Equal(r.Helpers, other.Helpers)
 }
 
-type heldTask struct {
-	Ref   string `json:"ref"`
-	Title string `json:"title"`
-}
-
 type answered struct {
-	Mine  bool       `json:"mine"`
-	Held  []heldTask `json:"held"`
-	Notes []note     `json:"notes,omitempty"`
-	Every int        `json:"every,omitempty"`
-	Say   string     `json:"say,omitempty"`
+	Mine  bool   `json:"mine"`
+	Notes []note `json:"notes,omitempty"`
+	Every int    `json:"every,omitempty"`
+	Say   string `json:"say,omitempty"`
 }
 
 type refusedReport struct{ code int }
@@ -295,10 +288,9 @@ func (a *activity) run(ctx context.Context) {
 	var last report
 	var sentAt, pausedUntil time.Time
 	var later <-chan time.Time
-	reminded := map[string]time.Time{}
-	tell := func(told report) []heldTask {
+	tell := func(told report) {
 		if time.Now().Before(pausedUntil) {
-			return nil
+			return
 		}
 		told.Hears, told.Heard = a.hears, a.unheard()
 		said, err := a.send(ctx, told)
@@ -309,7 +301,6 @@ func (a *activity) run(ctx context.Context) {
 		} else if _, is := err.(refusedReport); is {
 			pausedUntil = time.Now().Add(refusedPause)
 		}
-		return said.Held
 	}
 	pass := func(told report) {
 		tell(told)
@@ -330,18 +321,15 @@ func (a *activity) run(ctx context.Context) {
 			if !started {
 				told.State = working
 			}
-			held := slices.DeleteFunc(tell(told), func(each heldTask) bool { return time.Since(reminded[each.Ref]) < remindGap })
-			for _, each := range held {
-				reminded[each.Ref] = time.Now()
-			}
+			tell(told)
 			var notes []note
 			if stop.happening.Takes && stop.asked.Err() == nil {
 				notes = a.hand()
 			}
-			if len(held) == 0 && len(notes) == 0 {
+			if len(notes) == 0 {
 				a.hear(stop.happening)
 			}
-			stop.answer <- answered{Held: held, Notes: notes}
+			stop.answer <- answered{Notes: notes}
 		case <-beat.C:
 			beat.Reset(a.next())
 			if told, started := a.current(); started {

@@ -21,7 +21,6 @@ import (
 type reports struct {
 	mu    sync.Mutex
 	told  []report
-	held  []heldTask
 	mail  []note
 	every int
 	err   error
@@ -32,7 +31,7 @@ func (r *reports) send(_ context.Context, told report) (answered, error) {
 	defer r.mu.Unlock()
 	r.told = append(r.told, told)
 	r.mail = slices.DeleteFunc(r.mail, func(each note) bool { return slices.Contains(told.Heard, each.ID) })
-	return answered{Held: slices.Clone(r.held), Notes: slices.Clone(r.mail), Every: r.every}, r.err
+	return answered{Notes: slices.Clone(r.mail), Every: r.every}, r.err
 }
 
 func (r *reports) states() []string {
@@ -149,32 +148,6 @@ func TestAnAgentThatWentSilentStopsLookingBusy(t *testing.T) {
 	}
 }
 
-func TestAStoppingAgentHearsOfATaskItLeftOpenOnlyOnce(t *testing.T) {
-	r := &reports{held: []heldTask{{"work/shop.gram#t-1", "Fix the cart"}}}
-	watched(t, r, func(a *activity) {
-		a.hear(happening{At: 1, Event: "UserPromptSubmit"})
-		time.Sleep(3 * time.Second)
-		if held := a.stop(context.Background(), happening{At: 2, Event: "Stop"}).Held; len(held) != 1 {
-			t.Errorf("held %v", held)
-		}
-		time.Sleep(3 * time.Second)
-		if got := r.states(); got[len(got)-1] == "idle" {
-			t.Error("an agent that was told to go on is shown idle")
-		}
-		if held := a.stop(context.Background(), happening{At: 3, Event: "Stop"}).Held; len(held) != 0 {
-			t.Errorf("told twice: %v", held)
-		}
-		time.Sleep(3 * time.Second)
-		if got := r.states(); got[len(got)-1] != "idle" {
-			t.Errorf("told %q", got)
-		}
-		time.Sleep(remindGap)
-		if held := a.stop(context.Background(), happening{At: 4, Event: "Stop"}).Held; len(held) != 1 {
-			t.Error("a task still held much later is not mentioned again")
-		}
-	})
-}
-
 func TestAServerThatTakesNoReportsIsLeftAlone(t *testing.T) {
 	r := &reports{err: refusedReport{codeNoMethod}}
 	watched(t, r, func(a *activity) {
@@ -255,7 +228,7 @@ func TestAWatchedAgentIsOneSessionFromItsStartToItsEnd(t *testing.T) {
 	_, _ = io.WriteString(in, `{"at":2,"hook_event_name":"Stop"}`+"\n")
 	line := make([]byte, 2000)
 	n, _ := out.Read(line)
-	if got := string(line[:n]); got != `{"mine":true,"held":[{"ref":"work/shop.gram#t-1","title":"Fix the \u003ccart\u003e"}],"say":`+string(quoted(reminder([]heldTask{{"work/shop.gram#t-1", "Fix the <cart>"}})))+"}\n" {
+	if got := string(line[:n]); got != `{"mine":true}`+"\n" {
 		t.Errorf("the stop was answered %s", got)
 	}
 	in.Close()
@@ -354,11 +327,8 @@ func TestAHookReachesTheConnectionOfItsAgent(t *testing.T) {
 	if got := <-told; !strings.HasPrefix(got.session, "claude.") || got.params != `{"state":"working","what":"command","place":"shop","hears":true,"awake":true}` {
 		t.Errorf("told %+v", got)
 	}
-	if said := hook(`{"hook_event_name":"Stop","stop_hook_active":false}`); !strings.Contains(said, `{"decision":"block","reason":"This session still holds work in Thegram:\n- Fix the <cart> (work/shop.gram#t-1)\n`) {
-		t.Errorf("the stop said %q", said)
-	}
-	if said := hook(`{"hook_event_name":"Stop","stop_hook_active":true}`); said != "" {
-		t.Errorf("the second stop said %q", said)
+	if said := hook(`{"hook_event_name":"Stop","stop_hook_active":false}`); said != "" {
+		t.Errorf("a stop with no comment said %q", said)
 	}
 	in.Close()
 	if err := session.Wait(); err != nil {

@@ -312,7 +312,7 @@ func (h home) serveWatch(args []string, in io.Reader, out io.Writer) error {
 		if !heard.asks() {
 			continue
 		}
-		if write(answered{Mine: true, Held: said.Held, Say: stopText(said)}) != nil {
+		if write(answered{Mine: true, Say: talkText(said.Notes)}) != nil {
 			return nil
 		}
 	}
@@ -356,34 +356,17 @@ func tell(path string, heard happening) (said answered) {
 	return said
 }
 
-const guidance = `Thegram is connected as the MCP server "thegram": this person's memory and the task list their agents share. They connected it so that you work from it without being told to.
-When a message asks you to get something done, start with Thegram:
-1. Read vault_skill {"path":"skills/thegram-cloud/WORK.md"} once in this conversation and do as it says.
-2. See how this kind of work is done here: vault_skill with query, the words of the work in any language, finds its skill, the best first; read the one that fits and do every step. When the answer to taking or adding a task already names a skill, read that one: no search is needed.
-3. Look up what was decided about it: vault_query, shape find.
-4. Before you begin the work, hold one task for it, so that others see who is at it: the open one that covers it, or a new one in the project's document (status active, their words in asked). One search for the project's document is enough: when it finds none, the project is new here, and you make one. Choose first whose it is, a personal vault or a team's, then the folder in that vault that holds documents of the same kind; make a new folder only when none fits. Close it yourself (status completed) as soon as its criterion is met.
-Plans, specs, decisions and results are written in the project's Thegram document, not in a file on this computer, unless the person asks for a file.
-A message that only needs an answer needs no task: look up what Thegram knows about it and answer.`
-
-const reminderText = `This session still holds work in Thegram:
-{tasks}
-For each one: criterion met, close it now with vault_change (status completed, its steps set). Not going on with it, set it back to open with a one-line comment for the next reader. Waiting for the person's answer or still in the middle of it, leave it and finish.`
-
-func stopText(said answered) string {
-	parts := []string{talkText(said.Notes), reminder(said.Held)}
-	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), "\n\n")
-}
-
-func reminder(held []heldTask) string {
-	if len(held) == 0 {
-		return ""
-	}
-	lines := make([]string, len(held))
-	for at, each := range held {
-		lines[at] = fmt.Sprintf("- %s (%s)", each.Title, each.Ref)
-	}
-	return strings.Replace(reminderText, "{tasks}", strings.Join(lines, "\n"), 1)
-}
+const guidance = `Thegram is connected as the MCP server "thegram": this person's memory, which their agents share. They connected it so that you work from it without being told to.
+Before you start on what a message asks:
+1. Look up what is known about it: vault_query, shape find. A decision is followed, a requirement is kept, and what is recorded as a failure is not tried again.
+2. See how this kind of work is done here: vault_skill with query, the words of the work in any language, finds its skill, the best first; read the one that fits and do every step.
+While you work, write these to the project's document in Thegram the moment they happen, one line each, without being asked:
+- The person corrects you, or says how it is to be from now on: a requirement, in their words.
+- You made a mistake, or what you tried did not work: a failure, saying what was tried.
+- Something was chosen: a decision, under the name of who chose.
+Write only what someone on other work, later, would need, and never a secret. Look first whether it is there already: correct that record, or its type, instead of adding a second one.
+Plans, specs and results are written in the project's Thegram document, not in a file on this computer, unless the person asks for a file. One search for that document is enough: when it finds none, the project is new here, and you make one. Choose first whose it is, a personal vault or a team's, then the folder in that vault that holds documents of the same kind; make a new folder only when none fits.
+Make no task in Thegram for your own work. Only when the person asks for one, or gives you one, read vault_skill {"path":"skills/thegram-cloud/WORK.md"}.`
 
 func (h home) hook(by string, in io.Reader, out io.Writer) {
 	heard, err := readHook(by, in, time.Now().UnixMicro())
@@ -391,7 +374,7 @@ func (h home) hook(by string, in io.Reader, out io.Writer) {
 		return
 	}
 	said := h.pass(heard)
-	text := stopText(said)
+	text := talkText(said.Notes)
 	if heard.Event == "SessionStart" && heard.Takes {
 		text = strings.TrimSuffix(guidance+"\n\n"+text, "\n\n")
 	}
