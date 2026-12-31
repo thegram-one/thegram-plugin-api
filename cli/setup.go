@@ -192,7 +192,7 @@ func chooseUpdates(auto *bool) error {
 func chooseHooks(hooks *bool) error {
 	return huh.NewConfirm().
 		Title("See your agents at work in Thegram?").
-		Description("Shows working, waiting or idle with the folder's name, passes an agent the comments on its task as they come, and reminds it of a task it left open. Commands, file contents and conversations are not sent.").
+		Description("Shows working, waiting or idle with the folder's name, and passes an agent the comments written to it as they come. Commands, file contents and conversations are not sent.").
 		Affirmative("Yes").Negative("No").Value(hooks).Run()
 }
 

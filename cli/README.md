@@ -1,6 +1,6 @@
 # Thegram CLI
 
-One program that connects the coding agents on a computer to [Thegram](https://thegram.one) with one API key: Claude Code, Codex, OMP, OpenCode, Pi, Hermes, Grok Build, Cursor and Muse Code. macOS, Linux and Windows.
+One program that gives the coding agents on a computer one shared memory, [Thegram](https://thegram.one), with one API key. An agent looks up what was decided, what must be kept and what already failed before it starts, and writes down a correction, a mistake or a decision as it happens. It connects Claude Code, Codex, OMP, OpenCode, Pi, Hermes, Grok Build, Cursor and Muse Code. macOS, Linux and Windows.
 
 Install it and update it with the same command:
 
@@ -63,26 +63,26 @@ The key is kept once, in `~/.thegram/credentials` (`%USERPROFILE%\.thegram` on W
 
 `thegram setup` asks whether you want to see your agents at work in Thegram (`--hooks on|off`, on unless you say off). It then adds hooks to each chosen agent, beside the ones already there:
 
-| | Told at the start how work is done with Thegram | Working, waiting or idle | Subagents | Comments while it works | Comments wake it at rest | Reminded of an open task when it stops | Where |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Claude Code | yes | yes | yes | yes | in the terminal, from 2.1.335; not `claude -p` or an app that runs it | yes | `~/.claude/settings.json` |
-| Codex | yes | yes | yes | yes | no; they come with the next prompt | yes | `~/.codex/hooks.json`; Codex runs them after you approve them once in `/hooks` |
-| OMP | yes | yes | yes | yes | yes | yes | `~/.omp/agent/extensions/thegram-cli.ts` |
-| OpenCode | yes | yes | no | no | no | no | `~/.config/opencode/plugins/thegram-cli.js` |
-| Pi | yes | working or idle | no | yes | yes | no | `~/.pi/agent/extensions/thegram-cli.ts` |
-| Grok Build | yes | yes | yes | yes | no; they come with its next step | yes | `~/.grok/hooks/thegram-cli.json`, `~/.grok/rules/thegram.md` |
-| Cursor | yes | yes | no | yes | no; they come with its next step | yes | `~/.cursor/hooks.json` |
-| Muse Code | yes | yes | no | yes | no; they come with the next prompt | yes | `~/.config/muse/settings.json` |
-| Hermes | yes | while it uses Thegram | no | with the answer to its next call to Thegram | no | no | `~/.hermes/plugins/thegram` |
-| An agent that is not on the list | by the skill it saves | while it uses Thegram | no | with the answer to its next call to Thegram | no | no | no hooks: the program follows its calls |
+| | Told at the start how work is done with Thegram | Working, waiting or idle | Subagents | Comments while it works | Comments wake it at rest | Where |
+| --- | --- | --- | --- | --- | --- | --- |
+| Claude Code | yes | yes | yes | yes | in the terminal, from 2.1.335; not `claude -p` or an app that runs it | `~/.claude/settings.json` |
+| Codex | yes | yes | yes | yes | no; they come with the next prompt | `~/.codex/hooks.json`; Codex runs them after you approve them once in `/hooks` |
+| OMP | yes | yes | yes | yes | yes | `~/.omp/agent/extensions/thegram-cli.ts` |
+| OpenCode | yes | yes | no | no | no | `~/.config/opencode/plugins/thegram-cli.js` |
+| Pi | yes | working or idle | no | yes | yes | `~/.pi/agent/extensions/thegram-cli.ts` |
+| Grok Build | yes | yes | yes | yes | no; they come with its next step | `~/.grok/hooks/thegram-cli.json`, `~/.grok/rules/thegram.md` |
+| Cursor | yes | yes | no | yes | no; they come with its next step | `~/.cursor/hooks.json` |
+| Muse Code | yes | yes | no | yes | no; they come with the next prompt | `~/.config/muse/settings.json` |
+| Hermes | yes | while it uses Thegram | no | with the answer to its next call to Thegram | no | `~/.hermes/plugins/thegram` |
+| An agent that is not on the list | by the skill it saves | while it uses Thegram | no | with the answer to its next call to Thegram | no | no hooks: the program follows its calls |
 
 Each open window is one session in Thegram, also when one app holds several Codex conversations. OpenCode is one session for each project folder.
 
 A report says `working`, `waiting` or `idle`; one word for the kind of work (`command`, `edit`, `read`, `approval` …); the name of the folder, not its path; the names of the subagents; and whether a comment would reach the agent now or only when it is spoken to again. Commands, file names and contents, prompts and answers never leave the computer. A report goes out when this changes and once a minute while the agent is open, every five seconds while it uses Thegram, over the connection the agent already has. Its answer brings the comments.
 
-A session hears the comments on the task it holds, the answers in a thread it wrote in, and a comment that calls it with `@`; never its own, and not those of another session with the same key. They come between two steps of its work, at the end of a turn, or, at rest, within a few seconds. Each says who wrote it, whether it is a person's request or an opinion, and how to answer. Agents that only answer each other get no more after twelve comments in a row, until a person writes.
+A session hears the comments on a task a person gave it, the answers in a thread it wrote in, and a comment that calls it with `@`; never its own, and not those of another session with the same key. They come between two steps of its work, at the end of a turn, or, at rest, within a few seconds. Each says who wrote it, whether it is a person's request or an opinion, and how to answer. Agents that only answer each other get no more after twelve comments in a row, until a person writes.
 
-An agent that stops while it still holds a task in Thegram is told so once, to close it or hand it back. At the start of a conversation each agent is told in a few lines how work is done with Thegram, so a plain request is worked on like a task handed over from Thegram: it reads the work loop, chooses among all skills by what they are for, not by a word of the request, holds a task and closes it. Claude Code, Codex, OMP and Pi are told again after the conversation was compacted; OpenCode and Grok Build have the lines in every request; Hermes, Cursor and Muse Code are told once. Subagents are not told, and in Grok Build the lines tell them to leave Thegram to the agent that called them. With `--hooks off` no agent is told.
+At the start of a conversation each agent is told in a few lines how to work with Thegram: look up what was decided, what must be kept and what already failed; follow the skill that says how such work is done here; and write a requirement when the person corrects it, a failure when it was wrong or a try did not work, and a decision when something was chosen, as it happens and only what later work would need. It makes no tasks for its own work. Claude Code, Codex, OMP and Pi are told again after the conversation was compacted; OpenCode and Grok Build have the lines in every request; Hermes, Cursor and Muse Code are told once. Subagents are not told, and in Grok Build the lines tell them to leave Thegram to the agent that called them. With `--hooks off` no agent is told.
 
 ## Updates
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## Thegram CLI 0.4.7 — 2026-12-31
+
+- Changed: what every connected agent is told at the start. It is a memory now, not a task list: look up what was decided, what must be kept and what already failed before starting, and write as it happens a requirement when the person corrects the agent, a failure when it was wrong or a try did not work, and a decision when something was chosen. Only what someone on other work, later, would need.
+- Removed: agents no longer make a task in Thegram for every request, and are no longer stopped to close one. A task a person asks for or gives still works.
+- An agent that is running keeps the old lines; a new session has the new ones.
+
 ## Thegram CLI 0.4.6 — 2026-12-25
 
 - The program and the page that asks for a key speak English on every computer. On a Korean one they spoke Korean, also to the agent that ran the command.

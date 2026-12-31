@@ -1,7 +1,7 @@
 {
   "name": "thegram",
   "version": "0.0.0",
-  "description": "Connect Claude Code, Codex, OMP, OpenCode, Pi and Hermes to Thegram with one API key",
+  "description": "One shared memory for your coding agents: decisions, rules and failures, looked up before work and written as they happen",
   "keywords": ["thegram", "mcp", "claude-code", "codex", "opencode", "coding-agent", "memory"],
   "homepage": "https://thegram.one",
   "bugs": "https://github.com/thegram-one/thegram-plugin-api/issues",
