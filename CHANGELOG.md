@@ -1,19 +1,14 @@
 # Changelog
 
-## Thegram CLI 0.4.8 — 2026-12-31
-
-- Changed: Thegram has one tool now, `vault_drive`: the vaults as a drive, used with commands such as `ls`, `cat`, `search` and `cat > file`. What every connected agent is told at the start, and how it is told to answer a comment, name its commands instead of the old tools.
-- An agent that is running keeps the old lines, and the old tools still answer it; a new session has the new ones.
-
 ## 5.21.0 — 2026-12-31
 
-- Skill: copied from `thegram-vault`. It names the commands of `vault_drive`, the one tool Thegram has now, instead of the old tools. No changes to endpoint, permissions or credentials.
+The Thegram CLI and the plugins for Claude, ChatGPT and Gemini have one version from here on. The CLI goes from 0.4.6 to 5.21.0; it updates as before.
 
-## Thegram CLI 0.4.7 — 2026-12-31
-
-- Changed: what every connected agent is told at the start. It is a memory now, not a task list: look up what was decided, what must be kept and what already failed before starting, and write as it happens a requirement when the person corrects the agent, a failure when it was wrong or a try did not work, and a decision when something was chosen. Only what someone on other work, later, would need.
+- Changed: Thegram has one tool now, `vault_drive`: the vaults as a drive, used with commands such as `ls`, `cat`, `search` and `cat > file`. What every connected agent is told at the start, how it is told to answer a comment, and the skill name its commands instead of the old tools.
+- Changed: what an agent is told is a memory, not a task list: look up what was decided, what must be kept and what already failed before starting, and write as it happens a requirement when the person corrects the agent, a failure when it was wrong or a try did not work, and a decision when something was chosen. Only what someone on other work, later, would need.
+- Added: a file of any kind but video (code, data, a picture, an archive) is shared with `upload` and `download`. The skill, copied from `thegram-vault`, says so.
 - Removed: agents no longer make a task in Thegram for every request, and are no longer stopped to close one. A task a person asks for or gives still works.
-- An agent that is running keeps the old lines; a new session has the new ones.
+- An agent that is running keeps the old lines, and the old tools still answer it; a new session has the new ones. No changes to endpoint, permissions or credentials.
 
 ## Thegram CLI 0.4.6 — 2026-12-25
 
