@@ -1,6 +1,6 @@
 ---
 name: thegram-cloud
-description: Load when the person asks to save, change, organize or share something in Thegram, their shared drive, or when a record you read there is marked doubted. It says which command does what and what to do with a record in doubt.
+description: Load when person asks to save, change, organize or share something in Thegram, their shared drive, or when a record read there is marked doubted. Which command does what; what to do with a record in doubt.
 ---
 
 # Thegram

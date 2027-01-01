@@ -88,7 +88,7 @@ func grokHook(h home) error {
 	return errors.Join(writeJSON(grokHooks(), map[string]any{"hooks": groups}), writeFile(grokRule(), []byte(forSubagents+"\n\n"+guidance+"\n"), 0o600))
 }
 
-const forSubagents = `These lines are for the agent the person talks to. If another agent gave you your work, you are its subagent: skip them, do only what you were given and leave Thegram to that agent.`
+const forSubagents = `Lines below: for the agent the person talks to. Another agent gave you your work: you are its subagent. Skip them, do only what you were given, leave Thegram to that agent.`
 
 func grokRule() string { return filepath.Join(grokConfig(), "rules", serverName+".md") }
 
