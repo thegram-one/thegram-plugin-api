@@ -56,7 +56,7 @@ func readHook(by string, in io.Reader, at int64) (happening, error) {
 	if heard.Place == "" && len(said.Places) > 0 {
 		heard.Place = said.Places[0]
 	}
-	if strings.HasPrefix(heard.Tool, serverName) || strings.HasPrefix(heard.Tool, "MCP:drive_") || strings.HasPrefix(heard.Tool, "MCP:vault_") {
+	if strings.HasPrefix(heard.Tool, serverName) || strings.HasPrefix(heard.Tool, "MCP:vault_") {
 		heard.Tool = ownTool
 	}
 	if heard.Event == "Stop" && (by == "grok" && said.Reason != "end_turn" || by == "cursor" && said.Status != "completed") {

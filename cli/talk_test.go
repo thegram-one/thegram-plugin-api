@@ -47,7 +47,7 @@ func TestACommentIsHandedOverOnceAndThenAcknowledged(t *testing.T) {
 		tool := func(at int64, takes bool, helper string) []string {
 			return ids(a.take(happening{At: at, Event: "PostToolUse", Tool: "Read", Takes: takes, Helper: helper}).Notes)
 		}
-		a.hear(happening{At: 1, Event: "PreToolUse", Tool: "mcp__thegram__drive_read"})
+		a.hear(happening{At: 1, Event: "PreToolUse", Tool: "mcp__thegram__vault_read"})
 		time.Sleep(3 * time.Second)
 		r.write(said("c1"), said("c2"))
 		time.Sleep(beatEvery)
@@ -121,7 +121,7 @@ func TestAnAgentAtRestIsWokenAndOneAtWorkIsNot(t *testing.T) {
 				woken <- ids(a.await(context.Background(), happening{At: at, Event: waitEvent}))
 			}()
 		}
-		a.hear(happening{At: 1, Event: "PreToolUse", Tool: "mcp__thegram__drive_read"})
+		a.hear(happening{At: 1, Event: "PreToolUse", Tool: "mcp__thegram__vault_read"})
 		time.Sleep(3 * time.Second)
 		wait(3)
 		time.Sleep(time.Second)
@@ -281,7 +281,7 @@ func TestTheHooksOfASessionCarryTheWordsAndWakeIt(t *testing.T) {
 		}
 	}
 	say(said("c1"))
-	hook(h.hookCommand(), `{"hook_event_name":"PreToolUse","tool_name":"mcp__thegram__drive_read"}`)
+	hook(h.hookCommand(), `{"hook_event_name":"PreToolUse","tool_name":"mcp__thegram__vault_read"}`)
 	var heard string
 	for deadline := time.Now().Add(20 * time.Second); heard == "" && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		heard, _ = hook(h.hookCommand(), `{"hook_event_name":"PostToolUse","tool_name":"Read"}`)
