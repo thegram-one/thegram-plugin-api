@@ -303,7 +303,7 @@ func TestAHookReachesTheConnectionOfItsAgent(t *testing.T) {
 		return string(out)
 	}
 	start := `{"hook_event_name":"SessionStart","source":"startup","cwd":"/work/shop"}`
-	if said := hook(start); !strings.Contains(said, `"additionalContext":"Thegram is connected`) {
+	if said := hook(start); !strings.Contains(said, `"additionalContext":"Thegram connected`) {
 		t.Errorf("without a connection the start says %q", said)
 	}
 	session := exec.Command(h.program(), "mcp", "claude")

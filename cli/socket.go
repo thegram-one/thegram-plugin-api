@@ -356,7 +356,14 @@ func tell(path string, heard happening) (said answered) {
 	return said
 }
 
-const guidance = `Thegram is connected as the MCP server "thegram": this person's memory, which their agents share. Work from it without being told to, as its instructions say: when new work begins, search it once with drive_read, and once in /skills when you are to make something; a requirement, a failure or a decision is written with drive_write to the project's document as it happens; plans and results go there, not in a local file. A message that goes on with the same work, asks nothing of the record, or spells out a change needs no search for rules: find the document, make that change and nothing beside it.`
+const guidance = `Thegram connected as MCP server "thegram": shared drive of knowledge of this person and their teams. They set it up on this computer so that you use it without being asked.
+
+- New work begins: look once, with drive_read: search <words of the work>. Decision: follow it. Requirement: keep it. Failure: do not try it again. What you found holds for the conversation: no new search for a message that goes on with the work, or for a change they spell out.
+- As you work, with drive_write, one record each in the project's document. Person corrects you, or says how it is to be from now on: requirement, in their words. You were wrong, or a try did not work: failure, with what was tried. Something was chosen: decision, under the name of who chose.
+- Only what someone on other work, later, would need. Never a secret. Already there: correct that record, do not add a second one.
+- Plan, spec, result: in the project's document, unless the person asks for a file. One search finds no such document: /guide/write.md says where a new one goes.
+- /skills holds the skills this person chose to have. To make something: search <words of the work> /skills, once. One fits: follow every step.
+- To the person, and in documents: full sentences, in their language.`
 
 func (h home) hook(by string, in io.Reader, out io.Writer) {
 	heard, err := readHook(by, in, time.Now().UnixMicro())

@@ -1,8 +1,8 @@
 {
   "name": "thegram",
   "version": "0.0.0",
-  "description": "One shared memory for your coding agents: decisions, rules and failures, looked up before work and written as they happen",
-  "keywords": ["thegram", "mcp", "claude-code", "codex", "opencode", "coding-agent", "memory"],
+  "description": "Connects your coding agents to Thegram, a shared drive of knowledge: documents, decisions, requirements, failures, skills and files",
+  "keywords": ["thegram", "mcp", "claude-code", "codex", "opencode", "coding-agent", "knowledge", "shared-drive"],
   "homepage": "https://thegram.one",
   "bugs": "https://github.com/thegram-one/thegram-plugin-api/issues",
   "repository": {
