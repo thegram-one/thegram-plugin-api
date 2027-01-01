@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.22.0 — 2027-01-01
+
+- Changed: The drive is two tools now: `drive_read` takes the commands that look (`ls`, `cat`, `search`, `records` and more), changes nothing and is marked read-only, and `drive_write` takes those that change (`cat > file`, `sed -i`, `set`, `note`, `rm` and more). The commands and the paths are the same. A call holds commands of one tool. `vault_drive` is in no list any more; the server still answers an app that knows it.
+- Changed: what every connected agent is told at the start, how it is told to answer a comment, and the skill name the two tools.
+- Changed: in Cursor the CLI knows a call of `drive_read` and `drive_write` as one of Thegram's.
+
 ## 5.21.1 — 2026-12-31
 
 - Removed: GramHub is gone, and the plugin no longer names its data as something an agent can read.

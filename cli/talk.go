@@ -54,7 +54,7 @@ func (n note) String() string {
 	if n.Called {
 		called = ", calling you"
 	}
-	return fmt.Sprintf("- %s, %s%s, on %s:\n  %q\n  To answer, vault_drive: comment %s --reply=%s …", n.By, n.kind(), called, place, n.Text, word(n.Path), n.Thread)
+	return fmt.Sprintf("- %s, %s%s, on %s:\n  %q\n  To answer, drive_write: comment %s --reply=%s …", n.By, n.kind(), called, place, n.Text, word(n.Path), n.Thread)
 }
 
 func talkText(notes []note) string {

@@ -49,7 +49,7 @@ func TestAnAgentWithNoHooksIsShownAndHearsTheCommentsInItsAnswers(t *testing.T) 
 	go func() { done <- bot.serve(t.Context(), inside); outside.Close() }()
 	answers := json.NewDecoder(out)
 	ask := func() (texts []string) {
-		_, _ = io.WriteString(in, call(1, "vault_drive")+"\n")
+		_, _ = io.WriteString(in, call(1, "drive_read")+"\n")
 		var said struct {
 			Result struct {
 				Content []struct{ Text string }

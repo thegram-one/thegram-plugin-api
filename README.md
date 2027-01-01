@@ -81,7 +81,7 @@ Start a new agent session; installation does not change a running one. Ask:
 Which Thegram vaults can you read? Read only: do not create or change any records.
 ```
 
-The agent should call `vault_drive` with `ls /` and list the vaults the key reaches (its own vaults and any read-only shared vaults). If it fails, stop: do not fall back to a local app or to a different vault. HTTP 401 means the key is missing, malformed, expired or revoked; `AGENT_SCOPE_DENIED` means the key was not granted that vault. Do not create test records in real memory to prove the connection.
+The agent should call `drive_read` with `ls /` and list the vaults the key reaches (its own vaults and any read-only shared vaults). If it fails, stop: do not fall back to a local app or to a different vault. HTTP 401 means the key is missing, malformed, expired or revoked; `AGENT_SCOPE_DENIED` means the key was not granted that vault. Do not create test records in real memory to prove the connection.
 
 ## 4. Revoke and rotate
 
@@ -102,7 +102,7 @@ License: [Apache-2.0](LICENSE). [NOTICE](NOTICE) reserves the Thegram name and l
 
 ## Knowledge and managed work
 
-A key has one tool, `vault_drive`: the vaults as a drive, used with a command line (`ls`, `cat`, `search`, `cat > file`, `sed -i`, `records`, `comment` and more; the tool's description names them all). It lists what is stored, reads and writes documents and records, answers comments, looks into Word, Excel and PDF files as they are, shares files of any other kind but video and reads the skills at `/skills`. The optional skill routes requests to it and points to `WORK.md`, the loop an agent follows for a task a person asked for or gave it.
+A key has two tools, the vaults as a drive used with a command line. `drive_read` looks and changes nothing (`ls`, `cat`, `search`, `records`, `comments` and more): it lists what is stored, reads documents, records and the skills at `/skills`, and looks into Word, Excel and PDF files as they are. `drive_write` changes (`cat > file`, `sed -i`, `set`, `note`, `comment` and more): it writes documents and records, answers comments, changes those files and shares files of any other kind but video. Each tool's description names all of its commands. The optional skill routes requests to it and points to `WORK.md`, the loop an agent follows for a task a person asked for or gave it.
 
 The skill is written once, in the Thegram MCP server (`thegram-vault`, `rust/vaultd/crates/mcp/src/skills/thegram-cloud/SKILL.md`), which sends it to Claude. `scripts/skill-copies.sh sync` there copies it into this repository and into `thegram-plugin-codex` byte for byte, and its `check` (on every skill change and nightly) names a copy that drifted. Do not edit `skills/thegram-cloud/` here; change the server's skill and sync it.
 

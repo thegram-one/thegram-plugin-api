@@ -118,7 +118,7 @@ func TestSessionIsOneFromTheFirstCallToTheEnd(t *testing.T) {
 	k.send(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}`)
 	k.next()
 	k.send(`{"jsonrpc":"2.0","method":"notifications/initialized"}`)
-	k.send(call(2, "vault_drive"))
+	k.send(call(2, "drive_read"))
 	if got := k.next(); got != `{"jsonrpc":"2.0","id":2,"result":{}}` {
 		t.Fatalf("an answer is one line: %q", got)
 	}

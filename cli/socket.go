@@ -358,9 +358,9 @@ func tell(path string, heard happening) (said answered) {
 
 const guidance = `Thegram is connected as the MCP server "thegram": this person's memory, which their agents share. They connected it so that you work from it without being told to.
 Before you start on what a message asks:
-1. Look up what is known about it with the tool vault_drive: search <the words of the work>. A decision is followed, a requirement is kept, and what is recorded as a failure is not tried again.
+1. Look up what is known about it with the tool drive_read: search <the words of the work>. A decision is followed, a requirement is kept, and what is recorded as a failure is not tried again.
 2. See how this kind of work is done here: search <the words of the work, in any language> /skills finds its skill, the best first; cat the one that fits and do every step.
-While you work, write these to the project's document in Thegram the moment they happen, one line each, without being asked:
+While you work, write these with the tool drive_write to the project's document in Thegram the moment they happen, one line each, without being asked:
 - The person corrects you, or says how it is to be from now on: a requirement, in their words.
 - You made a mistake, or what you tried did not work: a failure, saying what was tried.
 - Something was chosen: a decision, under the name of who chose.
