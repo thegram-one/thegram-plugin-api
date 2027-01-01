@@ -1,7 +1,7 @@
 {
   "name": "thegram-api",
   "displayName": "Thegram (API key)",
-  "version": "5.23.0",
+  "version": "5.24.0",
   "description": "Thegram is a shared drive of knowledge for you and your teams: documents and the decisions, requirements, failures and events recorded in them, skills, and files of any kind but video. Every change is kept as history, and an answer names the document it rests on. This plugin connects Claude Code to it with a scoped API key.",
   "author": {
     "name": "Roy Kim",

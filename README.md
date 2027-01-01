@@ -83,7 +83,7 @@ Start a new agent session; installation does not change a running one. Ask:
 Which Thegram vaults can you read? Read only: do not create or change any records.
 ```
 
-The agent should call `drive_read` with `ls /` and list the vaults the key reaches (its own vaults and any read-only shared vaults). If it fails, stop: do not fall back to a local app or to a different vault. HTTP 401 means the key is missing, malformed, expired or revoked; `AGENT_SCOPE_DENIED` means the key was not granted that vault. Do not create test records in your documents to prove the connection.
+The agent should call `vault_read` with `ls /` and list the vaults the key reaches (its own vaults and any read-only shared vaults). If it fails, stop: do not fall back to a local app or to a different vault. HTTP 401 means the key is missing, malformed, expired or revoked; `AGENT_SCOPE_DENIED` means the key was not granted that vault. Do not create test records in your documents to prove the connection.
 
 ## 4. Revoke and rotate
 
@@ -104,7 +104,7 @@ License: [Apache-2.0](LICENSE). [NOTICE](NOTICE) reserves the Thegram name and l
 
 ## What an agent can do with a key
 
-A key has two tools for the shared drive, each used with a command line. `drive_read` looks and changes nothing (`ls`, `cat`, `search`, `records`, `comments` and more): it lists what is stored, reads documents, records and the skills in `/skills`, and looks into Word, Excel and PDF files as they are. `drive_write` changes (`cat > file`, `sed -i`, `set`, `note`, `comment` and more): it writes documents and records, answers comments, changes those files and shares files of any other kind but video. Each tool's description names all of its commands. The optional skill says which command does what, and is one file, `SKILL.md`.
+A key has three tools for the shared drive, each used with a command line. `vault_read` looks and changes nothing (`ls`, `cat`, `search`, `records`, `comments` and more): it lists what is stored, reads documents, records and the skills in `/skills`, and looks into Word, Excel and PDF files as they are. `vault_add` adds and never writes over what is there (`cat > file`, `note`, `comment`, `upload`): it writes new documents and records, answers comments and shares files of any kind but video. `vault_change` changes or removes what is there (`sed -i`, `patch`, `set`, `mv`, `rm`, `undo`, `edit`), inside Word, Excel and PDF files too. Each tool's description names all of its commands. The optional skill says which command does what, and is one file, `SKILL.md`.
 
 The skills in `/skills` are the ones you chose to have: your own, and a shared one you added on the web. A newer version of a shared skill is taken on the web; no agent and no plugin does that.
 
