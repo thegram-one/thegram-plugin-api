@@ -1,8 +1,8 @@
 {
   "name": "thegram-api",
   "displayName": "Thegram (API key)",
-  "version": "5.22.0",
-  "description": "Connect Claude Code to Thegram with a scoped API key. Query, read and cite linked goals, decisions, requirements, evidence and sources in Thegram vaults, and save typed records only when you ask.",
+  "version": "5.23.0",
+  "description": "Thegram is a shared drive of knowledge for you and your teams: documents and the decisions, requirements, failures and events recorded in them, skills, and files of any kind but video. Every change is kept as history, and an answer names the document it rests on. This plugin connects Claude Code to it with a scoped API key.",
   "author": {
     "name": "Roy Kim",
     "url": "https://thegram.one"
@@ -17,10 +17,16 @@
   "license": "Apache-2.0",
   "keywords": [
     "thegram",
-    "knowledge-base",
+    "shared-drive",
+    "knowledge",
+    "documents",
     "api-key",
     "coding-agent",
     "decisions",
+    "requirements",
+    "failures",
+    "skills",
+    "files",
     "records",
     "sources",
     "history",
@@ -30,7 +36,7 @@
     "api_key": {
       "type": "string",
       "title": "Thegram API key",
-      "description": "A scoped key from Settings > Connect AI at https://vault.thegram.one/. Claude Code keeps it in your system credential store.",
+      "description": "A scoped key from Settings > AI connections at https://vault.thegram.one/. Claude Code keeps it in your system credential store.",
       "required": true,
       "sensitive": true
     }

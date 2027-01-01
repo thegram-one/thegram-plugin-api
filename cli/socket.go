@@ -356,17 +356,14 @@ func tell(path string, heard happening) (said answered) {
 	return said
 }
 
-const guidance = `Thegram is connected as the MCP server "thegram": this person's memory, which their agents share. They connected it so that you work from it without being told to.
-Before you start on what a message asks:
-1. Look up what is known about it with the tool drive_read: search <the words of the work>. A decision is followed, a requirement is kept, and what is recorded as a failure is not tried again.
-2. See how this kind of work is done here: search <the words of the work, in any language> /skills finds its skill, the best first; cat the one that fits and do every step.
-While you work, write these with the tool drive_write to the project's document in Thegram the moment they happen, one line each, without being asked:
-- The person corrects you, or says how it is to be from now on: a requirement, in their words.
-- You made a mistake, or what you tried did not work: a failure, saying what was tried.
-- Something was chosen: a decision, under the name of who chose.
-Write only what someone on other work, later, would need, and never a secret. Look first whether it is there already: correct that record, or its type, instead of adding a second one.
-Plans, specs and results are written in the project's Thegram document, not in a file on this computer, unless the person asks for a file. One search for that document is enough: when it finds none, the project is new here, and you make one. Choose first whose it is, a personal vault or a team's, then the folder in that vault that holds documents of the same kind; make a new folder only when none fits.
-Make no task in Thegram for your own work. Only when the person asks for one, or gives you one, cat /skills/thegram-cloud/WORK.md.`
+const guidance = `Thegram connected as MCP server "thegram": shared drive of knowledge of this person and their teams. They set it up on this computer so that you use it without being asked.
+
+- New work begins: look once, with drive_read: search <words of the work>. Decision: follow it. Requirement: keep it. Failure: do not try it again. What you found holds for the conversation: no new search for a message that goes on with the work, or for a change they spell out.
+- As you work, with drive_write, one record each in the project's document. Person corrects you, or says how it is to be from now on: requirement, in their words. You were wrong, or a try did not work: failure, with what was tried. Something was chosen: decision, under the name of who chose.
+- Only what someone on other work, later, would need. Never a secret. Already there: correct that record, do not add a second one.
+- Plan, spec, result: in the project's document, unless the person asks for a file. One search finds no such document: /guide/write.md says where a new one goes.
+- /skills holds the skills this person chose to have. To make something: search <words of the work> /skills, once. One fits: follow every step.
+- To the person, and in documents: full sentences, in their language.`
 
 func (h home) hook(by string, in io.Reader, out io.Writer) {
 	heard, err := readHook(by, in, time.Now().UnixMicro())

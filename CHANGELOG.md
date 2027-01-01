@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.23.0 — 2027-01-01
+
+- Changed: the descriptions, the READMEs and the install texts describe Thegram as what it is, a shared drive of knowledge for you and your teams: documents and the decisions, requirements, failures and events recorded in them, skills, and files of any kind but video.
+- Changed: what every connected agent is told at the start is a short list in few words now: look once when new work begins, write a requirement, a failure or a decision as it happens, and write only what later work would need.
+- Changed: the skill `thegram-cloud` is one file, `SKILL.md`, copied from `thegram-vault`. Its second file, for tasks, is gone.
+- Changed: an agent has the skills its person chose to have: their own, and a shared one they added on the web.
+- No changes to the endpoint, permissions, sign-in or the commands of the CLI. Comments still reach a running session.
+
 ## 5.22.0 — 2027-01-01
 
 - Changed: The drive is two tools now: `drive_read` takes the commands that look (`ls`, `cat`, `search`, `records` and more), changes nothing and is marked read-only, and `drive_write` takes those that change (`cat > file`, `sed -i`, `set`, `note`, `rm` and more). The commands and the paths are the same. A call holds commands of one tool. `vault_drive` is in no list any more; the server still answers an app that knows it.

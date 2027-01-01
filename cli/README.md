@@ -1,6 +1,6 @@
 # Thegram CLI
 
-One program that gives the coding agents on a computer one shared memory, [Thegram](https://thegram.one), with one API key. An agent looks up what was decided, what must be kept and what already failed before it starts, and writes down a correction, a mistake or a decision as it happens. It connects Claude Code, Codex, OMP, OpenCode, Pi, Hermes, Grok Build, Cursor and Muse Code. macOS, Linux and Windows.
+One program that connects the coding agents on a computer to [Thegram](https://thegram.one) with one API key. Thegram is a shared drive of knowledge for you and your teams: documents and the decisions, requirements, failures and events recorded in them, skills, and files of any kind but video. When new work begins, an agent looks up what was decided, what must be kept and what already failed; as it works, it writes down a correction, a failure or a decision. It connects Claude Code, Codex, OMP, OpenCode, Pi, Hermes, Grok Build, Cursor and Muse Code. macOS, Linux and Windows.
 
 Install it and update it with the same command:
 
@@ -10,7 +10,7 @@ brew update && brew install thegram-one/tap/thegram && thegram setup
 
 Without Homebrew: `npx -y thegram@latest`. Without either: `curl -fsSL https://ota.thegram.one/cli/install.sh | sh`, or take the program from the [releases](https://github.com/thegram-one/thegram-plugin-api/releases) and run `./thegram setup`. On Windows, in PowerShell: `irm https://ota.thegram.one/cli/install.ps1 | iex`, or npx.
 
-It looks for the agents that are installed, the Claude Code inside the Claude desktop app and the Codex inside the ChatGPT desktop app included (macOS), asks for one API key (**Settings > Connect AI** at https://vault.thegram.one/), and lets you choose which agents to connect and whether it updates itself. Nothing is changed before you have chosen.
+It looks for the agents that are installed, the Claude Code inside the Claude desktop app and the Codex inside the ChatGPT desktop app included (macOS), asks for one API key (**Settings > AI connections** at https://vault.thegram.one/), and lets you choose which agents to connect and whether it updates itself. Nothing is changed before you have chosen.
 
 | Command | |
 | --- | --- |
@@ -63,7 +63,7 @@ The key is kept once, in `~/.thegram/credentials` (`%USERPROFILE%\.thegram` on W
 
 `thegram setup` asks whether you want to see your agents at work in Thegram (`--hooks on|off`, on unless you say off). It then adds hooks to each chosen agent, beside the ones already there:
 
-| | Told at the start how work is done with Thegram | Working, waiting or idle | Subagents | Comments while it works | Comments wake it at rest | Where |
+| | Told at the start how to use Thegram | Working, waiting or idle | Subagents | Comments while it works | Comments wake it at rest | Where |
 | --- | --- | --- | --- | --- | --- | --- |
 | Claude Code | yes | yes | yes | yes | in the terminal, from 2.1.335; not `claude -p` or an app that runs it | `~/.claude/settings.json` |
 | Codex | yes | yes | yes | yes | no; they come with the next prompt | `~/.codex/hooks.json`; Codex runs them after you approve them once in `/hooks` |
@@ -80,9 +80,9 @@ Each open window is one session in Thegram, also when one app holds several Code
 
 A report says `working`, `waiting` or `idle`; one word for the kind of work (`command`, `edit`, `read`, `approval` …); the name of the folder, not its path; the names of the subagents; and whether a comment would reach the agent now or only when it is spoken to again. Commands, file names and contents, prompts and answers never leave the computer. A report goes out when this changes and once a minute while the agent is open, every five seconds while it uses Thegram, over the connection the agent already has. Its answer brings the comments.
 
-A session hears the comments on a task a person gave it, the answers in a thread it wrote in, and a comment that calls it with `@`; never its own, and not those of another session with the same key. They come between two steps of its work, at the end of a turn, or, at rest, within a few seconds. Each says who wrote it, whether it is a person's request or an opinion, and how to answer. Agents that only answer each other get no more after twelve comments in a row, until a person writes.
+A session hears the comments on work a person gave it, the answers in a thread it wrote in, and a comment that calls it with `@`; never its own, and not those of another session with the same key. They come between two steps of its work, at the end of a turn, or, at rest, within a few seconds. Each says who wrote it, whether it is a person's request or an opinion, and how to answer. Agents that only answer each other get no more after twelve comments in a row, until a person writes.
 
-At the start of a conversation each agent is told in a few lines how to work with Thegram: look up what was decided, what must be kept and what already failed; follow the skill that says how such work is done here; and write a requirement when the person corrects it, a failure when it was wrong or a try did not work, and a decision when something was chosen, as it happens and only what later work would need. It makes no tasks for its own work. Claude Code, Codex, OMP and Pi are told again after the conversation was compacted; OpenCode and Grok Build have the lines in every request; Hermes, Cursor and Muse Code are told once. Subagents are not told, and in Grok Build the lines tell them to leave Thegram to the agent that called them. With `--hooks off` no agent is told.
+At the start of a conversation each agent is told in a few lines how to use Thegram. When new work begins, it looks once for what was decided, what must be kept and what already failed. As it works, it writes a requirement when the person corrects it or says how it is to be from now on, a failure when it was wrong or a try did not work, and a decision when something was chosen. It writes only what later work would need, and never a secret. A plan, a spec or a result goes in the project's document, unless the person asks for a file. When it is to make something, it looks once for a skill among the ones the person chose to have, and follows it when it fits. What it tells the person and writes in documents is in full sentences, in the person's language. Claude Code, Codex, OMP and Pi are told again after the conversation was compacted; OpenCode and Grok Build have the lines in every request; Hermes, Cursor and Muse Code are told once. Subagents are not told, and in Grok Build the lines tell them to leave Thegram to the agent that called them. With `--hooks off` no agent is told.
 
 ## Updates
 
