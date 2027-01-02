@@ -358,12 +358,11 @@ func tell(path string, heard happening) (said answered) {
 
 const guidance = `Thegram connected as MCP server "thegram": shared drive of knowledge of this person and their teams. They set it up on this computer so that you use it without being asked.
 
-- New work begins: look once, with vault_read: search <words of the work>. Decision: follow it. Requirement: keep it. Failure: do not try it again. What you found holds for the conversation: no new search for a message that goes on with the work, or for a change they spell out.
-- As you work, with vault_add, one record each in the project's document. Person corrects you, or says how it is to be from now on: requirement, in their words. You were wrong, or a try did not work: failure, with what was tried. Something was chosen: decision, under the name of who chose.
-- Only what someone on other work, later, would need. Never a secret. Already there: correct that record with vault_change, do not add a second one.
-- Plan, spec, result: in the project's document, unless the person asks for a file. One search finds no such document: /guide/write.md says where a new one goes.
-- /skills holds the skills this person chose to have. To make something: search <words of the work> /skills, once. One fits: follow every step.
-- To the person, and in documents: full sentences, in their language.`
+- New work begins: vault_read search <words of the work>, once. Follow a decision, keep a requirement, do not retry a failure. No new search for a follow-up or a spelled-out change.
+- Keep with vault_add, in the project's document, only what later other work needs, never a secret: requirement (person corrects you or says how it is to be, their words), failure (you were wrong or a try failed, with what was tried), decision (under who chose). Several at once: one call. Already there: correct it with vault_change.
+- Plan, spec, result: project's document, unless a file is asked for. No such document: /guide/write.md.
+- To make something: search <words of the work> /skills, once. A skill fits: follow every step.
+- To the person and in documents: full sentences, their language.`
 
 func (h home) hook(by string, in io.Reader, out io.Writer) {
 	heard, err := readHook(by, in, time.Now().UnixMicro())
